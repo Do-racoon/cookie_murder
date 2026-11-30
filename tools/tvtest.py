@@ -174,7 +174,7 @@ def main():
           setChannel(4); R.culLine=document.getElementById('body').innerText;
           answerMemory("다리"); R.culBridge=qDone("bridge");
           S3(); enterCode("G1"); enterCode("G2"); S.found.D.push("G2#0"); answerMemory("피를 마셔 그들을 이해하려고"); answerMemory("다리");
-          setVerdict("charge","all"); setVerdict("confess","S1"); R.both=lastLog();
+          setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); R.both=lastLog();
           S3(); endAct3(); endAct3(); setVerdict("charge","her"); setVerdict("confess","none"); R.none=verdictPick(S.verdict);
           S3(); endAct3(); setChannel(1); setChannel(4); endAct3(); R.arm=S.act.D;
           S3(); setChannel(4); R.act3hint=document.getElementById('body').innerText;
@@ -241,7 +241,7 @@ def main():
               S.found.D.push("B3#0"); setChannel(4); answerMemory("어머니"); answerMemory("진짜 범인"); const a=S.log[0].text;
               S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); setChannel(4); answerMemory("다리"); const b=S.log[0].text;
               S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); enterCode("G2"); S.found.D.push("G2#0"); answerMemory("피를 마셔 그들을 이해하려고"); answerMemory("다리");
-              setVerdict("charge","all"); setVerdict("confess","S1"); const c=S.log[0].text; setChannel(4); const d=document.getElementById('body').innerText;
+              setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); const c=S.log[0].text; setChannel(4); const d=document.getElementById('body').innerText;
               return {a,b,c,d}; })()""")
         check("2→3 전환에도 비비기 멘트", "3막으로" in r["a"] and "비벼서 봐라" in r["a"], r["a"])
         check("3→판결에는 비비기 멘트 없음", "판결" in r["b"] and "비벼서" not in r["b"], r["b"])
@@ -342,7 +342,8 @@ def main():
           return {op:S.opened.D.includes("B7"), n:(D.cards.B7.hotspots||[]).length, act:D.cards.B7.act}; })()""")
         check("맥주집 골목 B7 이 2막에 열리고 지점이 넷", r["op"] and r["n"] == 4 and r["act"] == 2, r)
         r = pg.evaluate("""(()=>({c:["김서연","서연","그녀","동생","피의자","범인","이 남자","모른다","신원 미상"].map(t=>chargeOf(t)),
-          k:["나","피의자","김서연","그녀","다리 위 그 애","모른다"].map(t=>confessOf(t))}))()""")
+          k:["나","피의자","김서연","그녀","다리 위 그 애","모른다"].map(t=>confessOf(t)), x:[confessOf("나쁜 사람"), chargeOf("나쁜 놈"), confessOf("나다"), confessOf("내가")]}))()""")
+        check("'나'는 혼자 적었을 때만 — '나쁜 사람'은 S1 이 아니다", r["x"] == [None, "split", "S1", "S1"], r["x"])
         check("취조서 「연쇄 살인범은 ___이다」 — 김서연·그녀·동생은 동생, 피의자·범인은 전부, 그 밖은 손을 가른다",
               r["c"] == ["her","her","her","her","all","all","all","split","split"], r["c"])
         check("자수서 같은 문장 — 나·피의자는 S1, 김서연·그녀·다리 위 그 애는 S2, 그 밖은 적지 않은 것",
@@ -350,11 +351,21 @@ def main():
         r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=4; S.memDone.D=[1,2,3];
           const qa=askByKey("herReason"), qb=askByKey("bridge"); S.memPart.D[3]=[qa.i,qb.i];
           verdictText("confess","나"); const early=(S.verdict||{}).confess;
-          verdictText("charge","김서연"); verdictText("confess","다리 위 그 애"); const v=Object.assign({},S.verdict); setChannel(4);
-          const body=document.getElementById('body').innerText; return {early, v, ids:verdictPick(S.verdict), body}; })()""")
+          const T=()=>verdictHtml().replace(/<[^>]+>/g," ");
+          setChannel(4); const b0=T();
+          verdictText("charge","김서연"); const b1=T();
+          verdictText("confess","다리 위 그 애"); const v=Object.assign({},S.verdict); const b2=T();
+          setVerdict("hide",""); const b3=T(); const logN=S.log.length;
+          setVerdict("open",""); const body=T();
+          return {early, v, ids:verdictPick(S.verdict), b0, b1, b2, b3, body, called:S.log.length>logN}; })()""")
         check("형사가 먼저 — 취조서 전에는 자수서를 받지 않는다", r["early"] is None, r["early"])
         check("취조서 김서연 × 자수서 그 애 → 동생/S2 → 엔딩 2 와 히든", r["v"].get("charge") == "her" and r["v"].get("confess") == "S2" and r["ids"] == ["E2", "E10"], r)
-        check("판결 화면에 두 사람이 적은 말이 남는다", "김서연" in r["body"] and "다리 위 그 애" in r["body"], r["body"][:300])
+        import re as _re
+        spo = _re.compile("김서연|그녀|동생|다리 위")
+        check("판결 안내에는 누구를 적으면 무엇이 되는지가 없다(이름 예시 없음)", not spo.search(r["b0"].split("취조는 끝났다")[-1]), r["b0"])
+        check("형사가 적으면 화면에는 '덮었다'만 남고 적은 말은 보이지 않는다", "덮었다" in r["b1"] and "김서연" not in r["b1"], r["b1"][-300:])
+        check("범인이 적으면 범인만 볼 카드 안내가 뜨고, 가리면 사라진다", "S2" in r["b2"] and "S2" not in r["b3"] and "다리 위 그 애" not in r["b3"] and "두 서류를 뒤집는다" in r["b3"], [r["b2"][-200:], r["b3"][-200:]])
+        check("뒤집으면 두 문장과 엔딩, 병실 이름표 김서연이 함께 뜬다", r["called"] and "김서연" in r["body"] and "다리 위 그 애" in r["body"] and "이름표" in r["body"], r["body"][-400:])
         r = pg.evaluate("""(()=>{ const q=D.memory.find(x=>x.from===3).asks.find(a=>a.key==="herReason");
           const sv=JSON.stringify(S); S.opened.D=[...new Set([...S.opened.D,"G2"])]; S.found.D=S.found.D.filter(k=>k!=="G2#0");
           const a=askOpen("D",q); S.found.D.push("G2#0"); const b=askOpen("D",q); Object.assign(S,JSON.parse(sv)); return {a,b}; })()""")

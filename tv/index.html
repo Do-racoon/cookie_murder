@@ -1174,10 +1174,14 @@ const VQ=[
  {k:"charge",form:"취조서",who:"형사",q:"「연쇄 살인범은 ______이다.」",opts:[["전부 피의자에게 묶는다","all"],["손을 가른다 — 나머지는 신원 미상","split"],["동생의 이름을 적는다","her"]]},
  {k:"confess",form:"자수서",who:"범인",q:"「연쇄 살인범은 ______이다.」",opts:[["전부 내가 했다 — S1을 뒤집는다","S1"],["나는 하나만 했다 — S2를 뒤집는다","S2"],["자수서를 쓰지 못했다","none"]]}
 ];
-const HER_W=["김서연","서연","그녀","동생","여동생","다리 위","그 애","그애","그 아이"], ME_W=["피의자","범인","이 남자","그 남자","이남자","그남자","나","내가","저","본인"];
+const HER_W=["김서연","서연","그녀","동생","여동생","다리 위","그 애","그애","그 아이"], ME_W=["피의자","범인","이 남자","그 남자","이남자","그남자","본인"];
+/* "나"·"저"·"내가" 같은 짧은 말은 그 말만 적었을 때만 — "나쁜 사람"을 자백으로 읽지 않게 */
+const ME_SOLO=["나","저","내가","제가","나다","저다","나야","나요","접니다","저입니다","나입니다"];
+const SISTER_NAME="김서연";
 const hasW=(t,ws)=>ws.some(w=>norm(t).includes(norm(w)));
-function chargeOf(t){ return hasW(t,HER_W)?"her":hasW(t,ME_W)?"all":"split"; }
-function confessOf(t){ return hasW(t,HER_W)?"S2":hasW(t,ME_W)?"S1":null; }
+const isMe=t=>hasW(t,ME_W)||ME_SOLO.includes(norm(t).replace(/[.!。]/g,""));
+function chargeOf(t){ return hasW(t,HER_W)?"her":isMe(t)?"all":"split"; }
+function confessOf(t){ return hasW(t,HER_W)?"S2":isMe(t)?"S1":null; }
 function verdictText(k,t){ t=String(t||"").trim(); if(!t) return;
   if(k==="confess"&&!(S.verdict&&S.verdict.charge!==undefined)){ toast("형사가 먼저 취조서를 적는다."); return; }
   const val=k==="charge"?chargeOf(t):confessOf(t);
@@ -1202,10 +1206,12 @@ function endAct3(){ const who=me(); if(!canAct(who)||S.act[who]!==3) return;
 function setVerdict(k,val){ if(!S.verdict) S.verdict={};
   if(k==="confess"&&(val==="S1"||val==="S2")&&!confessOpen()){ toast("그녀의 이유를 아직 모른다 — 자수서를 쓸 수 없다."); return; }
   if(k==="reset"){ S.verdict={}; log("취조서와 자수서를 처음부터 다시 적는다.","sys","sys"); return; }
+  if(k==="hide"){ S.verdict.peek=false; saveState(); render(); return; }
+  if(k==="open"){ if(!VQ.every(q=>S.verdict[q.k]!==undefined)) return; S.verdict.peek=false; S.verdict.open=true;
+    log("두 서류를 뒤집었다 — "+endingCall(verdictPick(S.verdict)),"sys","sys"); return; }
   if(k==="confess"&&S.verdict.charge===undefined){ toast("형사가 먼저 취조서를 적는다."); return; }
-  S.verdict[k]=val;
-  if(VQ.every(q=>S.verdict[q.k]!==undefined)){ const ids=verdictPick(S.verdict); log("취조서와 자수서가 다 적혔다 — "+endingCall(ids),"sys","sys"); }
-  else { saveState(); render(); } }
+  S.verdict[k]=val; if(k==="confess") S.verdict.peek=(val!=="none");
+  log((k==="charge"?"형사가 취조서를":"범인이 자수서를")+" 적어 덮었다.","sys","sys"); }
 /* 엔딩 부르기 — 히든이 있으면 고른 엔딩을 다 읽은 뒤에 뒤집으라고 말한다 */
 function josaEul(w){ const ch=(w||"").slice(-1), c=ch.charCodeAt(0); return (c>=0xAC00&&c<=0xD7A3)?(((c-0xAC00)%28)?"을":"를"):"을"; }
 function endingCall(ids){ const main=ids.filter(i=>!(endingOf(i)||{}).hidden), hid=ids.filter(i=>(endingOf(i)||{}).hidden);
@@ -1214,16 +1220,22 @@ function endingCall(ids){ const main=ids.filter(i=>!(endingOf(i)||{}).hidden), h
   if(hid.length) t+=" 다 읽은 뒤 — "+hid.map(i=>"「"+endingOf(i).code+"」").join(" · ")+josaEul(last(hid))+" 뒤집어 엔딩 책자의 「"+(endingOf(hid[0]).title||"")+"」를 읽는다.";
   return t; }
 function verdictHtml(){ const v=S.verdict||{}; let s=`<div class="memq reveal"><b>${esc(ROUTE_LINE[route()])}</b></div><div class="memq">취조는 끝났다. 형사는 <b>취조서</b>를, 범인은 <b>자수서</b>를 적는다.</div>`; let asking=false;
-  VQ.forEach(q=>{ if(v[q.k]!==undefined){ const o=q.opts.find(x=>x[1]===v[q.k]); const tx=v[q.k+"Text"]; s+=`<div class="memq reveal"><b>${esc(q.form)}</b> (${esc(q.who)}) · 「연쇄 살인범은 <b>${esc(tx||"—")}</b>${josaEul(tx)==="을"?"이다":"다"}.」<br>→ ${esc(o?o[0]:"—")}</div>`; }
+  const away={charge:"범인은 화면에서 눈을 돌린다.",confess:"형사는 화면에서 눈을 돌린다."};
+  VQ.forEach(q=>{ if(v[q.k]!==undefined){ const o=q.opts.find(x=>x[1]===v[q.k]); const tx=v[q.k+"Text"];
+      if(v.open) s+=`<div class="memq reveal"><b>${esc(q.form)}</b> (${esc(q.who)}) · 「연쇄 살인범은 <b>${esc(tx||"—")}</b>${josaEul(tx)==="을"?"이다":"다"}.」<br>→ ${esc(o?o[0]:"—")}</div>`;
+      else s+=`<div class="memq"><b>${esc(q.form)}</b> (${esc(q.who)}) · 덮었다.</div>`; }
     else if(!asking){ asking=true; const lock=q.k==="confess"&&!confessOpen();
-      s+=`<div class="memq"><b>${esc(q.form)}</b> (${esc(q.who)}가 적는다) · ${esc(q.q)}</div>`;
-      if(!lock) s+=`<div class="row" style="flex:0 0 auto"><input id="vqIn" data-vk="${q.k}" placeholder="누구인가" autocomplete="off" style="flex:1"><button data-vqt="${q.k}" style="flex:0 0 auto">적는다</button></div>`;
+      s+=`<div class="memq"><b>${esc(q.form)}</b> — ${esc(q.who)} 혼자 화면을 쓴다. ${esc(away[q.k])}<br>${esc(q.q)}</div>`;
+      if(!lock) s+=`<div class="row" style="flex:0 0 auto"><input id="vqIn" data-vk="${q.k}" placeholder="누구인가" autocomplete="off" style="flex:1"><button data-vqt="${q.k}" style="flex:0 0 auto">적고 덮는다</button></div>`;
       if(q.k==="confess") s+=`<div class="optlist"><button data-vq="confess" data-vv="none">자수서를 쓰지 못했다</button></div>`;
       if(lock){ const ak=askByKey("herReason"); const cq=ak&&ak.q; const shown=cq&&askOpen(viewer,cq);
         const nc=cq&&cq.need&&D.cards[cq.need.split("#")[0]];
         s+=`<div class="hint" style="color:var(--phos-dim)">그녀가 왜 쿠키를 먹는지 맞혀야 자수서를 쓸 수 있다. `+(shown?`아직 "4 기억"의 범인의 질문이 열려 있다.`:`그 질문은 아직 나타나지 않았다 — ${nc?esc(nc.title.replace(/\s*★$/,""))+"("+esc(nc.code)+") 카드를 열고 ":""}${esc(cq&&cq.lock||"")}`)+`</div>`; } } });
-  if(asking) s+=`<div class="hint" style="color:var(--phos-dim)">같은 문장을 형사가 먼저 적고, 범인은 덮어서 나중에 적는다 — 김서연·그녀·동생 / 피의자·나 / 그 밖의 말. 다 적으면 티비가 열 엔딩 카드의 쿠키 이름을 부른다.</div>`;
-  else { const ids=verdictPick(v); s+=`<div class="memq reveal"><b>${esc(endingCall(ids))}</b><br>그 이름이 적힌 카드만 뒤집어 번갈아 읽는다. 다른 카드는 열지 않는다.</div><div class="row" style="flex:0 0 auto"><button data-vq="reset" data-vv="" style="flex:0 0 auto">처음부터 다시 적는다</button></div>`; }
+  if(asking) s+=`<div class="hint" style="color:var(--phos-dim)">빈칸에는 사람을 적는다. 각자 한 번씩 혼자 화면을 쓰고, 적으면 덮인다. 둘 다 덮으면 함께 뒤집는다.</div>`;
+  else if(!v.open){
+    if(v.peek){ const o=VQ[1].opts.find(x=>x[1]===v.confess); s+=`<div class="memq reveal"><b>범인만 본다</b> — ${esc(v.confess)} 카드를 덮어서 테이블에 낸다. (${esc(o?o[0]:"")})</div><div class="row" style="flex:0 0 auto"><button data-vq="hide" data-vv="" style="flex:0 0 auto">다 봤다 — 가린다</button></div>`; }
+    else s+=`<div class="memq">두 서류가 다 덮였다. 서로의 비밀을 한 번씩 말한 뒤 함께 뒤집는다.</div><div class="row" style="flex:0 0 auto"><button data-vq="open" data-vv="" style="flex:0 0 auto">두 서류를 뒤집는다</button></div>`; }
+  else { const ids=verdictPick(v); s+=`<div class="memq reveal">병실 머리맡의 이름표 — <b>${esc(SISTER_NAME)}</b></div><div class="memq reveal"><b>${esc(endingCall(ids))}</b><br>그 이름이 적힌 카드만 뒤집어 번갈아 읽는다. 다른 카드는 열지 않는다.</div><div class="row" style="flex:0 0 auto"><button data-vq="reset" data-vv="" style="flex:0 0 auto">처음부터 다시 적는다</button></div>`; }
   return s; }
 
 /* ===================== RENDER ===================== */
