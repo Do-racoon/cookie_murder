@@ -55,6 +55,11 @@ def main():
     check("옛 다크모드 분기가 없다", "prefers-color-scheme" not in src)
     check("인쇄용 스타일이 있다", "@media print" in src)
     check("구성이 카드 32장이다", "카드 32장" in src and "카드 22장" not in src and "카드 30장" not in src)
+    # 플레이어 룰북은 게임 전에 둘이 같이 읽는다 — 그녀·판결의 답이 새어 나오면 안 된다 (2026-12-01)
+    import re as _re
+    rule = _re.search(r'<section class="panel" id="rule"[^>]*>(.*?)</section>', src, _re.S).group(1)
+    leak = [w for w in ["그녀", "동생", "김서연", "다리 위", "마들렌", "전부 내가 했다", "하나만 했다", "갈래", "피의자 →", "→ S1", "→ S2"] if w in rule]
+    check("플레이어 룰북에 스포일러(그녀·동생·이름·판결의 답)가 없다", not leak, leak)
     check("엔딩이 열이다", "엔딩은 열" in src and "엔딩은 다섯" not in src and "엔딩은 아홉" not in src)
 
     print()
