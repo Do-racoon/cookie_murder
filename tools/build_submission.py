@@ -109,7 +109,16 @@ def answer_sheet(d, cards, specials, plan):
     gates = [m for m in d["memory"] if m.get("gate")]
     if gates:
         L += ["", "1막의 문: 두 질문을 다 맞혀도, 그녀의 방(K6) 사진의 책상 옆 서랍을 찾아야 2막이 열린다."]
-    L += ["", "# 3. 사건의 진실", "", find(plan, "6."), "", find(plan, "7."), "", "# 4. 판결", "", demote(find(plan, "10."), 0)]
+    src = (ROOT / "tv" / "source.html").read_text(encoding="utf-8")
+    lst = lambda name: ", ".join(json.loads(re.search(name + r"=(\[[^\]]*\])", src).group(1)))
+    L += ["", "# 3. 사건의 진실", "", find(plan, "6."), "", find(plan, "7."), "", "# 4. 판결", "",
+          "취조서·자수서는 같은 한 문장 「연쇄 살인범은 ______이다.」 형사가 먼저, 범인이 나중에 — 각자 혼자 화면을 쓰고, 둘 다 덮은 뒤 함께 뒤집는다. 플레이어 룰북에는 아래 표를 싣지 않는다.", "",
+          "| 빈칸에 이 말이 들어 있으면 | 취조서(형사) | 자수서(범인) |", "|---|---|---|",
+          f"| {lst('HER_W')} | 동생의 이름을 적는다 | S2 「나는 하나만 했다」 |",
+          f"| {lst('ME_W')} — 또는 그 말만: {lst('ME_SOLO')} | 전부 피의자에게 묶는다 | S1 「전부 내가 했다」 |",
+          "| 그 밖의 말 | 손을 가른다 | 받지 않는다 — 다시 적거나 「쓰지 못했다」 |", "",
+          "뒤집으면 판결 화면에 「병실 머리맡의 이름표 — 김서연」이 함께 뜬다.", "",
+          demote(find(plan, "10."), 0)]
     return "\n".join(L)
 
 
