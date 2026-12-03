@@ -56,6 +56,10 @@ def card_chars():
     rb = HERE.parent / "docs" / "rulebook.html"
     if rb.exists():
         buf.append(re.sub(r"<[^>]+>", " ", rb.read_text(encoding="utf-8")))
+    # 핸드아웃·엔딩 책자 PDF(tools/build_booklets.py)도 같은 글꼴 — 원문 글자를 넣는다
+    ho = HERE.parent / "text" / "핸드아웃.md"
+    if ho.exists():
+        buf.append(ho.read_text(encoding="utf-8") + "멈춤다음장은티비가부를때만넘깁니다엔딩책자끝까지덮어둡니다펼치지않습니다가리킬때만숨은이야기지금읽습니다“”")
     return set("".join(buf))
 
 

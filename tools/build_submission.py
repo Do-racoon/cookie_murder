@@ -136,6 +136,8 @@ def main(argv):
     pandoc("<h1>쿠키 살인 사건</h1><p>작품 소개서 · 두 사람의 알리바이 2인 머더미스터리 공모전</p>" + section(hub, "intro"), "html", out / "1_게임소개서.docx", OLD / "1_게임소개서.docx")
     # 3. 규칙서 — 플레이어 룰북 PDF (원본 docs/rulebook.html, tools/build_rulebook.py 가 뽑는다)
     shutil.copy(ROOT / "docs" / "쿠키살인사건_룰북.pdf", out / "3_게임규칙서_룰북.pdf")
+    for n in ("범인핸드아웃", "형사핸드아웃", "엔딩책자"):   # A5 책자 (tools/build_booklets.py)
+        shutil.copy(ROOT / "docs" / f"쿠키살인사건_{n}.pdf", out / f"4_{n}.pdf")
 
     # 2. 롤카드 및 시스템
     ho_c = find(ho, "범인 HO")
