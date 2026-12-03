@@ -54,6 +54,9 @@ FOOT = ('<div style="width:100%;margin:0 14mm;font:7pt sans-serif;color:#5d5039;
         'border-top:0.5px solid #9d865c;padding-top:1.5mm"><span>쿠키 살인 사건 · %s</span><span class="pageNumber"></span></div>')
 
 
+EUL = {"①": "을", "②": "를", "③": "을", "④": "를"}   # 일·이·삼·사 — 받침에 맞춘 조사
+
+
 def sections(md, level):
     """'#'*level 제목 단위로 (제목, 본문) 목록."""
     pat = re.compile(r"^%s (.+)$" % ("#" * level), re.M)
@@ -114,7 +117,7 @@ def build():
     inner += part("시작 페이지", "지금 읽습니다", crim["시작 페이지"], open_=True)
     for k, v in mem:
         num = re.search(r"기억 (\S)", k).group(1)
-        inner += stop(f"기억 {num}", "티비가 “▶ 범인: 기억 %s을 읽는다”고 할 때만 넘깁니다." % num)
+        inner += stop(f"기억 {num}", "티비가 “▶ 범인: 기억 %s%s 읽는다”고 할 때만 넘깁니다." % (num, EUL[num]))
         inner += part(k, f"▶ 범인: 기억 {num} — 티비가 부를 때만", v)
     yield "범인핸드아웃", "범인 핸드아웃", inner
 
@@ -137,7 +140,7 @@ def build():
                   "“▶ 형사: 비밀 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.")
     inner += part("형사", "지금 읽습니다", main + rest_after, open_=True)
     for num, body in secrets:
-        inner += stop(f"비밀 {num}", "티비가 “▶ 형사: 비밀 %s을 읽는다”고 할 때만 넘깁니다." % num)
+        inner += stop(f"비밀 {num}", "티비가 “▶ 형사: 비밀 %s%s 읽는다”고 할 때만 넘깁니다." % (num, EUL[num]))
         inner += part(f"비밀 {num}", f"▶ 형사: 비밀 {num} — 티비가 부를 때만", body)
     yield "형사핸드아웃", "형사 핸드아웃", inner
 
