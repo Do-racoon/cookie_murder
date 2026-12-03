@@ -160,7 +160,7 @@ def main():
         # 문서 모음의 핸드아웃 탭도 새 목표 문구여야 한다
         hub = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
         check("문서 모음 핸드아웃 탭에 옛 범인 목표가 없다", "이름을 듣고 나면 선택해야 한다" not in hub)
-        check("문서 모음 핸드아웃 탭에 형사 목표 새 문장이 있다", "자수서를 쓸 수 있게 된다" in hub)
+        check("문서 모음 핸드아웃 탭에 형사 목표 새 문장이 있다 — 동생을 지켜라(스토커)", "동생 곁을 맴돌던 스토커" in hub and "동생의 비밀을 지켜라" not in hub)
 
         # ── 엔딩 갈래 (2026-11-25) ──
         g = pg.evaluate("""(()=>{ const R={}; const S3=()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; };
