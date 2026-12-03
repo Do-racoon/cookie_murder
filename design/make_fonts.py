@@ -51,6 +51,11 @@ def card_chars():
         for v in c.values():
             if isinstance(v, str):
                 buf.append(v)
+    # 룰북 PDF(docs/rulebook.html)도 같은 글꼴로 찍는다 — 그 글자도 넣는다
+    import re
+    rb = HERE.parent / "docs" / "rulebook.html"
+    if rb.exists():
+        buf.append(re.sub(r"<[^>]+>", " ", rb.read_text(encoding="utf-8")))
     return set("".join(buf))
 
 
