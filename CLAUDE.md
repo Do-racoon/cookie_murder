@@ -37,6 +37,7 @@ git add -A && git commit -m "<무엇을 왜>" && git push origin main
 | 티비 | `tv/source.html` (저장소) | 고친 뒤 `python3 tools/build.py` → `tv/index.html`, `docs/tv.html` 생성. 그다음 아티팩트에 게시 |
 | 문서 모음 페이지 | `docs/index.html` (저장소) | 고친 뒤 아티팩트에 게시. 티비 설계를 바꿨으면 먼저 `python3 tools/build_testtab.py` (테스트 코드 탭을 다시 그린다) |
 | 기획서 · 핸드아웃 | claude.ai 문서(Claude Docs) — 동시 편집이 되는 곳 | 고친 뒤 문서를 markdown으로 내보내 `text/`에 덮어쓰고 커밋 |
+| 플레이어 룰북 | `docs/rulebook.html` (A5 쪽 단위) | `python3 tools/build_rulebook.py` → `docs/쿠키살인사건_룰북.pdf` 와 문서 모음 룰북 탭. 탭은 손으로 고치지 않는다 |
 | 증언·감정서 본문 | `cards/cards.py` 의 `SPECIAL_BODY` | 티비에는 없다 — 티비는 "카드 X2를 꺼낸다"고만 한다 |
 | 제출본 | `submission-2026-11-22/` | **손대지 않는다.** 11/22에 실제로 낸 파일 그대로 |
 

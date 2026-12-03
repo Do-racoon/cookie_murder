@@ -37,6 +37,7 @@ def main(argv) -> int:
     res.append(ok)
     res.append(run("tvtest.py", [PY, "tools/tvtest.py"]))
     res.append(run("docstest.py", [PY, "tools/docstest.py"]))
+    res.append(run("build_rulebook.py --check", [PY, "tools/build_rulebook.py", "--check"]))
     res.append(run("synctest.py", [PY, "tools/synctest.py"]))
     args = [PY, "tools/consistency.py"] + (["--base", base] if base else [])
     res.append(run("consistency.py", args))
