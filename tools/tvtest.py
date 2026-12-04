@@ -41,7 +41,7 @@ def main():
 
         check("콘솔 오류가 없다", not errors, errors[:3])
         ver = pg.evaluate("DEFAULT_DATA.version")
-        check("DEFAULT_DATA.version 이 47 이다", ver == 47, ver)
+        check("DEFAULT_DATA.version 이 48 이다", ver == 48, ver)
 
         e2 = pg.evaluate("(DEFAULT_DATA.endings.find(e=>e.id==='E2')||{}).code")
         check("엔딩 E2 코드가 쇼트브레드다", e2 == "쇼트브레드", e2)
@@ -344,7 +344,7 @@ def main():
         r = pg.evaluate("""(()=>({c:["김서연","서연","그녀","동생","피의자","범인","이 남자","모른다","신원 미상"].map(t=>chargeOf(t)),
           k:["나","피의자","김서연","그녀","다리 위 그 애","모른다"].map(t=>confessOf(t)), x:[confessOf("나쁜 사람"), chargeOf("나쁜 놈"), confessOf("나다"), confessOf("내가")]}))()""")
         check("'나'는 혼자 적었을 때만 — '나쁜 사람'은 S1 이 아니다", r["x"] == [None, "split", "S1", "S1"], r["x"])
-        check("취조서 「연쇄 살인범은 ___이다」 — 김서연·그녀·동생은 동생, 피의자·범인은 전부, 그 밖은 손을 가른다",
+        check("취조서 「연쇄 살인범은 ___이다」 — 김서연·그녀·동생은 동생, 피의자·범인은 전부, 그 밖은 그 외의 다른 이름·무제 등",
               r["c"] == ["her","her","her","her","all","all","all","split","split"], r["c"])
         check("자수서 같은 문장 — 나·피의자는 S1, 김서연·그녀·다리 위 그 애는 S2, 그 밖은 적지 않은 것",
               r["k"] == ["S1","S1","S2","S2","S2",None], r["k"])
