@@ -159,7 +159,7 @@ def main(argv):
             "# 엔딩 카드 뒷면", ""]
     for c in ends:
         book += [f"## {c['id']} 「{c['code']}」 — {c['title']}", "", f"*{c.get('cond','')}*", "", c.get("back", ""), ""]
-    book += ["# 엔딩 S1 — 쿠키는 두 개", "", find(ho, "엔딩 S1"), "", "# 엔딩 S2 — 하나만 했다", "", find(ho, "엔딩 S2"), "",
+    book += ["# 엔딩 S1 — 쿠키는 두 개", "", find(ho, "엔딩 S1"), "", "# 엔딩 S2 — 하나만 했다", "", find(ho, "엔딩 S2"), "", "# 엔딩 S3 — 9시 뉴스", "", find(ho, "엔딩 S3"), "",
              "# 그녀의 이야기", "", find(ho, "그녀의 이야기")]
     pandoc("\n".join(book), "markdown", out / "엔딩책자_스포일러.docx", OLD / "엔딩책자_스포일러.docx")
 

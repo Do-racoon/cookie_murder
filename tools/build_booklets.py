@@ -70,7 +70,7 @@ def sections(md, level):
 
 def clean(md):
     """Claude 문서 내보내기의 찌꺼기만 정리한다 — 글은 건드리지 않는다."""
-    md = md.replace("&#32;", "").replace("&#91;", "[").replace("[]()", "")
+    md = md.replace("&#32;", "").replace("&#91;", "[").replace("[]()", "").replace("\\]", "]").replace("\\~", "~")
     md = re.sub(r"\n-{3,}\s*$", "", md.strip())          # 끝의 구분선
     # 한 줄 전체가 *…* 인 안내문 속의 굵게 표시가 짝이 안 맞아 별표가 새는 것
     def fix(m):
@@ -147,9 +147,10 @@ def build():
     # 엔딩 책자
     s1 = next(k for k in top if k.startswith("엔딩 S1"))
     s2 = next(k for k in top if k.startswith("엔딩 S2"))
+    s3 = next(k for k in top if k.startswith("엔딩 S3"))
     inner = cover("쿠키 살인 사건", "엔딩 책자", "끝까지 덮어 둡니다", "펼치지 않습니다",
                   "티비나 엔딩 카드가 가리킬 때만, 가리킨 쪽만 엽니다.")
-    for k, label in [(s1, "엔딩 S1"), (s2, "엔딩 S2"), ("그녀의 이야기", "숨은 이야기")]:
+    for k, label in [(s1, "엔딩 S1"), (s2, "엔딩 S2"), (s3, "엔딩 S3"), ("그녀의 이야기", "숨은 이야기")]:
         inner += stop(label, "티비나 엔딩 카드가 가리킬 때만 넘깁니다.")
         inner += part(k, "가리킬 때만", top[k])
     yield "엔딩책자", "엔딩 책자", inner
