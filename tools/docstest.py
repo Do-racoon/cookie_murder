@@ -54,7 +54,7 @@ def main():
 
     check("옛 다크모드 분기가 없다", "prefers-color-scheme" not in src)
     check("인쇄용 스타일이 있다", "@media print" in src)
-    check("구성이 카드 32장이다", "카드 32장" in src and "카드 22장" not in src and "카드 30장" not in src)
+    check("구성이 카드 33장이다", "카드 33장" in src and "카드 22장" not in src and "카드 30장" not in src)
     # 플레이어 룰북은 게임 전에 둘이 같이 읽는다 — 그녀·판결의 답이 새어 나오면 안 된다 (2026-12-01)
     import re as _re
     rule = _re.search(r'<section class="panel" id="rule"[^>]*>(.*?)</section>', src, _re.S).group(1)
