@@ -9,9 +9,9 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 OUT=str(HERE)+'/'; R=str(HERE)+'/png/'
-# 증언·감정서는 서류다 — 63x88 에 넣으면 글자가 7pt 아래로 떨어진다. A6 쪽에 따로 앉힌다.
-BIG = [c['id'] for c in CARDS if c['kind'] == 'special']
-SMALL = [c['id'] for c in CARDS if c['kind'] != 'special']
+# 증언·감정서는 서류다 — 63x88 에 넣으면 글자가 7pt 아래로 떨어진다. 엔딩은 소리 내어 읽는 긴 글이다. 둘 다 A6 쪽에 따로 앉힌다.
+BIG = [c['id'] for c in CARDS if c['kind'] in ('special', 'ending')]
+SMALL = [c['id'] for c in CARDS if c['kind'] not in ('special', 'ending')]
 ids = SMALL + BIG
 
 from reportlab.lib.utils import ImageReader

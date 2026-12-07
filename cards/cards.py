@@ -249,16 +249,82 @@ def ending_code_side(c):
     d.line([X(60),X(852),X(570),X(852)],fill=(60,64,68),width=X(2))
     for x in (60,566): d.ellipse([X(x-6),X(820),X(x+6),X(832)],fill=LINE)
     return im
+def novel_lines(d,text,font,maxw,indent):
+    """소설 조판 — 문단 첫 줄 들여쓰기, 대사는 들여 쓰지 않는다. (줄, 들여쓰기, 문단 끝인가) 목록."""
+    out=[]
+    for pi,para in enumerate(text.split('\n\n')):
+        if pi: out.append(None)                                  # 문단 사이
+        for li,line in enumerate(para.split('\n')):
+            talk=line[:1] in '"“『「[(' 
+            ind=indent if (li==0 and not talk) else 0
+            ws=wrap(d,line,font,maxw-ind) if ind else wrap(d,line,font,maxw)
+            # 들여 쓴 첫 줄 뒤로는 다시 온 폭으로 감는다
+            if ind and len(ws)>1:
+                rest=line[len(ws[0]):].lstrip()
+                ws=[ws[0]]+wrap(d,rest,font,maxw)
+            for wi,w in enumerate(ws):
+                out.append((w, ind if wi==0 else 0, wi==len(ws)-1))
+    return out
+def novel_fit(d,text,maxw,maxh,sizes,lead,who):
+    for sz in sizes:
+        f=F(sz); lh=sz*S*lead
+        ls=novel_lines(d,text,f,maxw,sz*S)
+        h=sum(lh*0.35 if l is None else lh for l in ls)
+        if h<=maxh: return f,ls,lh
+    OVERFLOW.append((who, len(text), int(h-maxh)))
+    return f,ls,lh
+def justify(d,x,y,line,f,width,fill):
+    """양쪽 맞춤 — 남는 폭을 글자 사이에 고루 나눈다."""
+    n=len(line)
+    extra=(width-d.textlength(line,font=f))/max(n-1,1)
+    if extra>f.size*0.35: extra=0                               # 너무 벌어지면 맞추지 않는다
+    cx=x
+    for ch in line:
+        d.text((cx,y),ch,font=f,fill=fill); cx+=d.textlength(ch,font=f)+extra
+# 엔딩은 A6(105x148)로 뽑는다 — 63:88 그림이 1.67배로 커진다. 단위 20 = 9.4pt.
+NOVEL=[30,29,28,27,26,25,24,23,22,21,20,19]
+_NOVEL_SZ=[]
+def novel_size():
+    """열 장이 한 권의 책처럼 같은 크기로 — 가장 긴 글이 들어가는 크기를 모두에 쓴다."""
+    if not _NOVEL_SZ:
+        d=ImageDraw.Draw(Image.new('RGB',(W,H)))
+        best=NOVEL[0]
+        for c in CARDS:
+            if c['kind']!='ending': continue
+            lines=c['back'].split('\n\n'); cue=any(l.startswith('▶') for l in lines)
+            body='\n\n'.join(l for l in lines if not l.startswith('▶'))
+            for sz in NOVEL:
+                f=F(sz); lh=sz*S*1.56
+                h=sum(lh*0.35 if l is None else lh for l in novel_lines(d,body,f,X(518),sz*S))
+                if h<=X(770 if cue else 820)-X(206): break
+            best=min(best,sz)
+        _NOVEL_SZ.append(best)
+    return _NOVEL_SZ[0]
 def back_ending(c):
+    """엔딩의 글 쪽 — 소설책의 한 쪽처럼 앉힌다. 장 제목, 들여 쓴 문단, 양쪽 맞춤, 아래에 지시 한 줄."""
     im=sheet(c); d=ImageDraw.Draw(im)
     d.rectangle([X(5),X(5),W-X(6),H-X(6)],outline=LINE,width=X(2))
-    d.rectangle([X(34),X(43),X(174),X(47)],fill=RED)
-    d.text((X(40),X(92)),'엔딩 · '+c['code'],font=M(22),fill=GRAY,anchor='lm')
-    d.text((X(40),X(160)),c['title'],font=F(40,'Medium'),fill=WHITE,anchor='lm')
-    d.line([X(40),X(206),X(588),X(206)],fill=LINE,width=X(2))
-    f,ls,lh=fit(d,c['back'],X(560),X(614),BODY,LEAD,who=c['id'])
-    para(d,X(36),X(228),ls,f,lh,WHITE)
-    d.rectangle([X(40),X(838),X(588),X(842)],fill=RED)
+    # 머리 — 책의 쪽 머리글처럼 작게, 가운데
+    d.text((W//2,X(62)),'엔딩  ·  '+c['code'],font=M(19),fill=GRAY,anchor='mm')
+    d.text((W//2,X(128)),c['title'],font=F(40,'Medium'),fill=WHITE,anchor='mm')
+    d.rectangle([W//2-X(34),X(170),W//2+X(34),X(173)],fill=RED)
+    lines=c['back'].split('\n\n')
+    cue=[l for l in lines if l.startswith('▶')]
+    body='\n\n'.join(l for l in lines if not l.startswith('▶'))
+    L,R=X(56),X(574); top=X(206)
+    bottom=X(770) if cue else X(820)
+    f,ls,lh=novel_fit(d,body,R-L,bottom-top,[novel_size()],1.56,c['id'])
+    y=top
+    for l in ls:
+        if l is None: y+=lh*0.35; continue
+        txt,ind,last=l
+        if last: d.text((L+ind,y),txt,font=f,fill=WHITE)
+        else: justify(d,L+ind,y,txt,f,R-L-ind,WHITE)
+        y+=lh
+    if cue:
+        d.line([X(56),X(790),X(574),X(790)],fill=LINE,width=X(1))
+        d.text((X(574),X(818)),cue[0],font=M(20,True),fill=RED,anchor='rm')
+    d.text((W//2,X(852)),'— '+c['id']+' —',font=D(22),fill=GRAY,anchor='mm')
     return im
 def stamp(im, text, cx, cy, r, color, angle=-11):
     """고무도장 자국 — 비스듬히 찍힌 원형 인장."""
