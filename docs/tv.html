@@ -322,7 +322,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 59,
+  "version": 60,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -844,15 +844,17 @@ const DEFAULT_DATA = {
           "who": "범인",
           "need": "K3",
           "lock": "범인이 기억 ①을 읽으면 나타난다.",
-          "ask": "그녀가 가족을 떠나 연락을 끊었던 것은 몇 년 동안인가?",
+          "ask": "그녀가 다시 집으로 돌아온 건 몇 년 후인가?",
           "answers": [
             "3년",
             "삼년",
             "3",
-            "3년간",
-            "3년 동안",
+            "3년 후",
+            "3년 뒤",
+            "삼 년",
             "세 해",
-            "3년 정도",
+            "3년만에",
+            "3년 만에",
             "약 3년"
           ],
           "ok": "3년. 그녀에게는 비어 있는 3년이 있다."
@@ -861,14 +863,16 @@ const DEFAULT_DATA = {
           "who": "형사",
           "need": "K6#0",
           "lock": "형사가 비밀 ①을 읽으면 나타난다.",
-          "ask": "영수증의 국밥 2인분. 피의자는 그 밤 누구와 먹었나?",
+          "ask": "그는 누구와 국밥을 먹었나?",
           "answers": [
             "그녀",
-            "피해자",
-            "동생",
+            "김서연",
+            "서연",
             "내 동생",
+            "동생",
             "여동생",
             "형사의 동생",
+            "피해자",
             "302호",
             "302호 여자",
             "302호 피해자"
@@ -889,16 +893,20 @@ const DEFAULT_DATA = {
           "who": "범인",
           "need": "B3#0",
           "lock": "범인이 기억 ②를 읽으면 나타난다.",
-          "ask": "그녀가 제일 싫어한다는 그 쿠키를, 집에 늘 사다 놓던 사람은 누구인가?",
+          "ask": "그녀가 싫어하는 쿠키를 늘 집에 채워놓는 사람은 누구일까?",
           "answers": [
             "어머니",
             "엄마",
+            "그녀의 어머니",
+            "그녀의 엄마",
+            "형사의 어머니",
+            "형사의 엄마",
+            "형사 어머니",
+            "형사 엄마",
+            "모친",
             "새엄마",
             "새어머니",
-            "그녀의 엄마",
-            "그녀의 어머니",
             "친엄마",
-            "모친",
             "계모"
           ],
           "ok": "어머니. 그 쿠키는 어머니의 것이었다."
@@ -907,21 +915,24 @@ const DEFAULT_DATA = {
           "who": "형사",
           "need": "B3",
           "lock": "책상 위 쿠키 카드를 열면 나타난다.",
-          "ask": "책상 위에 남긴 쿠키는 누구에게 보내는 편지였나?",
+          "ask": "이 쿠키는 누구에게 보내는 편지인가?",
           "answers": [
             "진짜 범인",
             "진범",
+            "연쇄살인범",
+            "연쇄 살인범",
+            "연쇄살인마",
+            "연쇄 살인마",
             "쿠키 살인범",
             "쿠키 살인의 범인",
-            "쿠키 살인 사건의 범인",
             "원래 범인",
             "첫 번째 범인",
-            "연쇄 살인범",
             "그 범인",
-            "범인",
             "진짜 쿠키 살인범"
           ],
-          "ok": "진짜 범인. 이 남자는 누군가를 따라 했다."
+          "ok": "진짜 범인. 이 남자는 누군가를 따라 했다.",
+          "passWrong": true,
+          "no": "틀렸다. 쿠키는 진짜 범인에게 보내는 편지였다 — 이 남자는 누군가를 따라 했다."
         }
       ],
       "ask": "그녀가 제일 싫어한다는 그 쿠키를, 집에 늘 사다 놓던 사람은 누구인가? / 책상 위에 남긴 쿠키는 누구에게 보내는 편지였나?",
@@ -972,7 +983,7 @@ const DEFAULT_DATA = {
           "who": "형사",
           "need": "G1",
           "lock": "형사가 비밀 ②를 읽으면 나타난다.",
-          "ask": "피의자가 처음 쿠키를 먹은 곳은 어디인가?",
+          "ask": "범인이 처음 쿠키를 먹은 곳은?",
           "answers": [
             "다리",
             "다리 위",
@@ -1242,7 +1253,13 @@ function answerMemory(v){
     late.forEach(x=>cands.push(x));
     if(!cands.length){ toast(m&&m.asks&&!reqLeft(who,m)&&!gateOpen(m)?GATE_LINE:"아직 질문이 나타나지 않았다. 현장을 더 조사한다."); return; }
     const h=cands.find(x=>askHit(x.m.asks[x.i],v));
-    if(!h){ log("질문에 답했다 — 아니었다.", who, "bad"); return; }
+    if(!h){ /* 틀려도 넘어가는 질문(passWrong) — 그 질문 하나만 남았을 때, 틀렸다고 알려 주고 맞힌 것처럼 넘긴다 */
+      const pw=cands.length===1&&cands[0].m.asks[cands[0].i].passWrong?cands[0]:null;
+      if(!pw){ log("질문에 답했다 — 아니었다.", who, "bad"); return; }
+      const pq=pw.m.asks[pw.i]; S.memPart[who][pw.m.from]=partDone(who,pw.m).concat([pw.i]); ch=4;
+      if(pw.m===m&&!reqLeft(who,m)&&gateOpen(m)){ S.act[who]=m.to; S.memDone[who].push(m.from); log(pq.who+"의 질문 — "+(pq.no||"틀렸다.")+" "+advanceLine(m), who, "sys"); }
+      else log(pq.who+"의 질문 — "+(pq.no||"틀렸다."), who, "bad");
+      return; }
     const r0=route(); const mm=h.m, q=mm.asks[h.i]; S.memPart[who][mm.from]=partDone(who,mm).concat([h.i]); ch=4;
     if(S.verdict&&VQ.every(x=>S.verdict[x.k]!==undefined)&&route()!==r0) setTimeout(()=>toast("갈래가 바뀌었다 — \"처음부터 다시 적는다\"를 누른다."),0);
     if(mm===m){ const dn=S.memPart[who][mm.from]; const req=mm.asks.map((x,i)=>i).filter(i=>!mm.asks[i].optional); const left=req.filter(i=>!dn.includes(i)).length;
