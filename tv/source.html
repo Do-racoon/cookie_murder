@@ -322,7 +322,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 60,
+  "version": 61,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -760,7 +760,11 @@ const DEFAULT_DATA = {
           "x": 55,
           "y": 42,
           "r": 7,
-          "hint": "두 아이 — 둘 다 초등학생쯤 되어 보인다. 여기서 자주 만난 듯 자연스럽다"
+          "hint": "두 아이 — 둘 다 초등학생쯤 되어 보인다. 여기서 자주 만난 듯 자연스럽다",
+          "pic": {
+            "src": "img/family-frame.jpg",
+            "cap": "여자아이가 늘 들고 다니던 가족 사진. 뒷면에 연필로 — 「서연이 열 살 봄」."
+          }
         },
         {
           "x": 75,
@@ -949,35 +953,10 @@ const DEFAULT_DATA = {
           "need": "G2#0",
           "lock": "범인이 기억 ④를 읽으면 나타난다.",
           "optional": true,
-          "ask": "그녀는 왜 쿠키를 먹을까?",
-          "answers": [
-            "피를 마셔 그들을 이해하려고",
-            "피를 마셔서 이해하려고",
-            "피를 마시면 그 사람을 알 것 같아서",
-            "피를 마시면 감정을 느낄 수 있어서"
-          ],
-          "keys": [
-            [
-              "피",
-              "마시",
-              "마셔",
-              "마신"
-            ],
-            [
-              "이해",
-              "알 것",
-              "알고",
-              "알려",
-              "알기",
-              "알 수",
-              "감정",
-              "느끼",
-              "느껴",
-              "느낀"
-            ]
-          ],
-          "ok": "그녀는 감정을 느끼고 싶었을 뿐이었다. - 형사는 그녀의 얼굴을 보며 말했다. \"내가 좀 늦었어.\" 그녀는 말했다. \"그래. 참 일찍 왔네. 오빠\"",
-          "key": "herReason"
+          "ask": "나는 왜 쿠키를 피에 찍어서 먹을까?",
+          "ok": "내가 그녀를 기억하고 싶으니까. 내가 그녀와 같다는 하나의 증거이니까.",
+          "key": "herReason",
+          "monologue": true
         },
         {
           "who": "형사",
@@ -1234,13 +1213,14 @@ function clickPhoto(ev, id){
 function askOpen(who,q){ if(!q.need) return true; return q.need.includes("#") ? S.found[who].includes(q.need) : S.opened[who].includes(q.need); }
 function partDone(who,m){ if(!S.memPart) S.memPart={C:{},D:{}}; if(!S.memPart[who]) S.memPart[who]={}; return S.memPart[who][m.from]||[]; }
 function askHit(q,v){ const n=norm(v); if(!n) return false; if((q.answers||[]).some(a=>norm(a)===n)) return true; return !!(q.keys&&q.keys.length&&q.keys.every(g=>g.some(k=>n.includes(norm(k))))); }
-function lateAsks(who){ const out=[]; (D.memory||[]).forEach(m=>{ if(m.role!==who||!S.memDone[who].includes(m.from)||!m.asks) return; const dn=partDone(who,m); m.asks.forEach((q,i)=>{ if(q.optional&&!dn.includes(i)&&askOpen(who,q)) out.push({m,i}); }); }); return out; }
+function lateAsks(who){ const out=[]; (D.memory||[]).forEach(m=>{ if(m.role!==who||!S.memDone[who].includes(m.from)||!m.asks) return; const dn=partDone(who,m); m.asks.forEach((q,i)=>{ if(q.optional&&!q.monologue&&!dn.includes(i)&&askOpen(who,q)) out.push({m,i}); }); }); return out; }
 const GATE_LINE="질문은 다 풀렸다. 그런데 아직 이 방에서 열지 않은 곳이 있다 — 사진을 비벼 본다.";
 const RUB_LINE="\u25b6 옛 사진이라 잘 안 보이면 비벼서 봐라.";
 /* 막 전환 문 — 묶음에 gate(카드#지점)가 있으면 그 지점을 누군가(범인이든 형사든) 열어야 넘어간다 */
 function gateOpen(mm){ if(!mm||!mm.gate) return true; return ["C","D"].some(w=>(S.found[w]||[]).includes(mm.gate)); }
 function reqLeft(who,mm){ const dn=partDone(who,mm); return mm.asks.map((x,i)=>i).filter(i=>!mm.asks[i].optional&&!dn.includes(i)).length; }
-function advanceLine(mm){ return mm.to>=(D.maxAct||4)?"이제 판결이다.":mm.to+"막으로. 그 막의 봉투를 뜯는다. "+RUB_LINE; }
+function monoLine(mm){ const q=(mm&&mm.asks||[]).find(x=>x.monologue); return q?" 범인의 질문 「"+q.ask+"」 — "+q.ok:""; }
+function advanceLine(mm){ return mm.to>=(D.maxAct||4)?"이제 판결이다."+monoLine(mm):mm.to+"막으로. 그 막의 봉투를 뜯는다. "+RUB_LINE; }
 /* 질문은 다 풀렸는데 문이 닫혀 있던 묶음을, 문이 열린 순간 넘긴다 */
 function tryAdvance(who, stay){ const m=memFor(who); if(!m||!m.asks||!m.asks.length||reqLeft(who,m)||!gateOpen(m)) return false;
   S.act[who]=m.to; S.memDone[who].push(m.from); if(!stay) ch=4; log("이 방에서 열지 않은 곳을 열었다. "+advanceLine(m), who, "sys"); return true; }
@@ -1249,14 +1229,14 @@ function answerMemory(v){
   if(!m&&!late.length){ toast("더는 기억의 질문이 없다."); return; }
   if(!canAct(who)){ toast("먼저 시작을 누른다."); return; }
   if(!m||(m.asks&&m.asks.length)){
-    const cands=[]; if(m){ const dn=partDone(who,m); m.asks.forEach((q,i)=>{ if(!dn.includes(i)&&askOpen(who,q)&&!(S.act3Closed&&q.key==="bridge")) cands.push({m,i}); }); }
+    const cands=[]; if(m){ const dn=partDone(who,m); m.asks.forEach((q,i)=>{ if(!q.monologue&&!dn.includes(i)&&askOpen(who,q)&&!(S.act3Closed&&q.key==="bridge")) cands.push({m,i}); }); }
     late.forEach(x=>cands.push(x));
     if(!cands.length){ toast(m&&m.asks&&!reqLeft(who,m)&&!gateOpen(m)?GATE_LINE:"아직 질문이 나타나지 않았다. 현장을 더 조사한다."); return; }
     const h=cands.find(x=>askHit(x.m.asks[x.i],v));
     if(!h){ /* 틀려도 넘어가는 질문(passWrong) — 그 질문 하나만 남았을 때, 틀렸다고 알려 주고 맞힌 것처럼 넘긴다 */
       const pw=cands.length===1&&cands[0].m.asks[cands[0].i].passWrong?cands[0]:null;
       if(!pw){ log("질문에 답했다 — 아니었다.", who, "bad"); return; }
-      const pq=pw.m.asks[pw.i]; S.memPart[who][pw.m.from]=partDone(who,pw.m).concat([pw.i]); ch=4;
+      const pq=pw.m.asks[pw.i]; S.memPart[who][pw.m.from]=partDone(who,pw.m).concat([pw.i]); S.memWrong=(S.memWrong||[]).concat([pw.m.from+"#"+pw.i]); ch=4;
       if(pw.m===m&&!reqLeft(who,m)&&gateOpen(m)){ S.act[who]=m.to; S.memDone[who].push(m.from); log(pq.who+"의 질문 — "+(pq.no||"틀렸다.")+" "+advanceLine(m), who, "sys"); }
       else log(pq.who+"의 질문 — "+(pq.no||"틀렸다."), who, "bad");
       return; }
@@ -1296,19 +1276,20 @@ function verdictText(k,t){ t=String(t||"").trim(); if(!t) return;
 function endingOf(id){ return (D.endings||[]).find(e=>e.id===id)||{id:id,code:id,title:id}; }
 const VGRID={"all/S1":"E1","her/S2":"E2","all/none":"E3","split/none":"E4","her/none":"E5",
              "split/S2":"E6","all/S2":"E7","her/S1":"E8","split/S1":"E9"};
-function verdictPick(v){ const r=route(); if(r==="none") return ["E4"]; const e=VGRID[v.charge+"/"+v.confess]; if(!e) return []; return r==="both"?[e,"E10"]:[e]; }
+function verdictPick(v){ const r=route(); const e=VGRID[v.charge+"/"+v.confess]; if(!e) return []; return r==="both"?[e,"E10"]:[e]; }
 /* 자수서(S1·S2)는 3막 범인의 질문 — "그녀는 왜 쿠키를 먹을까" — 을 맞혀야 쓴다. 답은 형사가 쥔 일기장에 있다. */
 function askByKey(key){ for(const m of (D.memory||[])){ const i=(m.asks||[]).findIndex(q=>q.key===key); if(i>=0) return {m,i,q:m.asks[i]}; } return null; }
 function qDone(key){ const a=askByKey(key); if(!a||!S||!S.memPart||!S.memPart[a.m.role]) return false; return (S.memPart[a.m.role][a.m.from]||[]).includes(a.i); }
 /* 갈래 — 3막 두 질문을 누가 맞혔나. both: 히든까지 / culprit: 범인의 자수 / detective: 범인은 연쇄 살인마 / none: 진실 미도달 */
-function route(){ const c=qDone("herReason"), d=qDone("bridge"); return c&&d?"both":c?"culprit":d?"detective":"none"; }
-function confessOpen(){ const r=route(); return r==="both"||r==="culprit"; }
-const ROUTE_LINE={both:"두 사람 다 그녀에게 닿았다 — 엔딩 뒤에 한 장이 더 있다.",culprit:"범인의 자수 — 범인은 자수서를 쓸 수 있다.",detective:"범인은 연쇄 살인마 — 범인은 자수서를 쓸 수 없다.",none:"아무도 그녀에게 닿지 못했다 — 진실 미도달."};
+function allRight(){ if(!S||!S.memPart) return false; return (D.memory||[]).every(m=>!m.asks||m.asks.every((q,i)=>q.monologue||(((S.memPart[m.role]||{})[m.from]||[]).includes(i)&&!(S.memWrong||[]).includes(m.from+"#"+i)))); }
+function route(){ return allRight()?"both":"plain"; }
+function confessOpen(){ return true; }
+const ROUTE_LINE={both:"모든 질문에 닿았다 — 엔딩 뒤에 한 장이 더 있다.",plain:"두 서류가 엔딩을 정한다."};
 /* 3막: 종이 타이머가 끝났을 때 누르는 문. 두 번 눌러야 넘어가고, 넘어가면 형사의 질문은 닫힌다. */
 function endAct3(){ const who=me(); if(!canAct(who)||S.act[who]!==3) return;
   if(!S.endArm){ S.endArm=true; toast("정말 끝났나? 한 번 더 누르면 판결로 간다 — 되돌릴 수 없다."); render(); return; }
   S.endArm=false; S.act3Closed=true; S.act[who]=4; if(!S.memDone[who].includes(3)) S.memDone[who].push(3); ch=4;
-  log("시간이 끝났다 — 판결로 간다. 형사의 마지막 질문은 닫혔다.", who, "sys"); }
+  log("시간이 끝났다 — 판결로 간다. 형사의 마지막 질문은 닫혔다."+monoLine((D.memory||[]).find(m=>m.role===who&&m.from===3)), who, "sys"); }
 function setVerdict(k,val){ if(!S.verdict) S.verdict={};
   if(k==="confess"&&(val==="S1"||val==="S2")&&!confessOpen()){ toast("그녀의 이유를 아직 모른다 — 자수서를 쓸 수 없다."); return; }
   if(k==="reset"){ S.verdict={}; log("취조서와 자수서를 처음부터 다시 적는다.","sys","sys"); return; }
@@ -1457,9 +1438,8 @@ function renderMemory(w){
   done.forEach(x=>{ s+=`<div class="memq reveal">「${esc(x.ask)}」<br>${esc(x.reveal)}</div>`; });
   if(m&&m.asks&&m.asks.length){ const dn=partDone(w,m);
     s+=m.asks.map((q,i)=> dn.includes(i) ? `<div class="memq reveal"><b>${esc(q.who)}의 질문 ✓</b><br>「${esc(q.ask)}」<br>${esc(q.ok||"")}</div>`
-      : askOpen(w,q) ? `<div class="memq"><b>${esc(q.who)}의 질문</b><br>${esc(q.ask)}</div>`
+      : askOpen(w,q) ? (q.monologue?`<div class="memq"><b>${esc(q.who)}의 질문</b><br>${esc(q.ask)}<br><span style="opacity:.6">답하지 않는다 — 판결로 넘어갈 때 떠오른다.</span></div>`:`<div class="memq"><b>${esc(q.who)}의 질문</b><br>${esc(q.ask)}</div>`)
       : `<div class="memq" style="opacity:.55"><b>${esc(q.who)}의 질문</b> — 잠겨 있다<br>${esc(q.lock||"현장을 더 조사하면 나타난다.")}</div>`).join("");
-    if(m.asks.some(q=>q.optional)) s+=`<div class="hint" style="color:var(--phos-dim)">마지막 범인의 질문은 막을 넘기는 데 필요하지 않다. 판결이 끝날 때까지 언제든 답할 수 있다.</div>`;
     if(!reqLeft(w,m)&&!gateOpen(m)) s+=`<div class="memq"><b>${esc(GATE_LINE)}</b></div>`;
     if(m.from===3) s+=`<div class="row" style="flex:0 0 auto"><button data-end3="1" style="flex:0 0 auto">${S.endArm?"한 번 더 누르면 판결로 간다 — 되돌릴 수 없다":"시간이 끝났다 — 판결로 간다"}</button></div>`;
     s+=`<div class="hint" style="color:var(--phos-dim)">${m.asks.some(q=>q.optional)?"형사의 질문을 맞히면 판결로 간다.":"두 질문을 모두 맞혀야 다음 막이 열린다."} 범인의 질문의 답은 형사가, 형사의 질문의 답은 범인이 알고 있다 — 묻고, 내어 주고, 받아 낸다. 기억 채널에 있을 때 아래 입력창에 답을 넣는다 — 어느 질문의 답이든 순서 없이. 횟수 제한 없음.</div>`; }

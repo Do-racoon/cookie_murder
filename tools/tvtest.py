@@ -41,7 +41,7 @@ def main():
 
         check("콘솔 오류가 없다", not errors, errors[:3])
         ver = pg.evaluate("DEFAULT_DATA.version")
-        check("DEFAULT_DATA.version 이 60 이다", ver == 60, ver)
+        check("DEFAULT_DATA.version 이 61 이다", ver == 61, ver)
 
         e2 = pg.evaluate("(DEFAULT_DATA.endings.find(e=>e.id==='E2')||{}).code")
         check("엔딩 E2 코드가 쇼트브레드다", e2 == "쇼트브레드", e2)
@@ -131,50 +131,40 @@ def main():
             "비밀 ③" not in (pg.evaluate("DEFAULT_DATA.cards.G3.text") or ""),
         )
 
-        # 자수서는 3막 범인의 질문("그녀는 왜 쿠키를 먹을까")을 맞혀야 쓴다
+        # 자수서는 언제나 쓸 수 있다 — 3막 범인의 질문은 답이 없는 독백이 됐다 (2026-12-07)
         r = pg.evaluate("""(()=>{ try{ setRoleCode("TV","T9"); start();
           const a=confessOpen(); setVerdict("charge","all"); setVerdict("confess","S1"); const b=(S.verdict||{}).confess;
-          setVerdict("confess","none"); const c=S.verdict.confess; setVerdict("reset",""); setVerdict("charge","all");
-          S.act.D=3; S.memDone.D=[1,2]; enterCode("G2"); S.found.D.push("G2#0"); answerMemory("피를 마셔 그들을 이해하려고");
-          const d=confessOpen(); setVerdict("confess","S1"); const e=S.verdict.confess;
-          const S0=S; S=Object.assign({},S0); delete S.memPart; const f=confessOpen(); S=S0;
-          return {a,b:b===undefined?null:b,c,d,e,f}; }catch(err){ return {err:String(err)}; } })()""")
-        check("처음에는 자수서가 잠겨 있다", r.get("a") is False, r)
-        check("잠겨 있으면 S1을 골라도 적히지 않는다", "b" in r and r["b"] is None, r)
+          setVerdict("confess","none"); const c=S.verdict.confess;
+          return {a,b,c}; }catch(err){ return {err:String(err)}; } })()""")
+        check("자수서는 처음부터 쓸 수 있다", r.get("a") is True and r.get("b") == "S1", r)
         check("못 썼다는 언제나 고를 수 있다", r.get("c") == "none", r)
-        check("3막 범인의 질문을 맞히면 열린다", r.get("d") is True, r)
-        check("열린 뒤에는 S1이 적힌다", r.get("e") == "S1", r)
-        check("memPart 없는 옛 상태에서도 false", r.get("f") is False, r)
-
-        # 4막에 G2 없이 들어오면, 판결 화면의 안내는 "아직 나타나지 않았다"를 말해야 한다
-        h = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=4; S.memDone.D=[1,2,3];
-          setVerdict("charge","all"); setChannel(4); const t1=document.getElementById('body').innerText;
-          enterCode("G2"); S.found.D.push("G2#0"); setChannel(4); const t2=document.getElementById('body').innerText;
-          const dis=document.querySelector('[data-vqt="confess"]')?0:2;
-          return {t1,t2,dis}; })()""")
-        check("G2를 안 열었으면 안내가 질문이 아직 없다고 말한다",
-              "열려 있다" not in h["t1"] and "2ㄱ0ㅇ" in h["t1"], h["t1"][-160:])
-        check("G2 의 쿠키를 찾으면 안내가 질문이 열려 있다고 말한다", "열려 있다" in h["t2"], h["t2"][-160:])
-        check("답하기 전에는 자수서 적는 칸이 없다(쓰지 못했다만)", h["dis"] == 2, h["dis"])
+        r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G2"); S.found.D.push("G2#0");
+          const q=askByKey("herReason"); const before=JSON.stringify(S.memPart.D[3]||[]); setChannel(4); const body=document.getElementById('body').innerText;
+          answerMemory("내가 그녀를 기억하고 싶으니까"); const after=JSON.stringify(S.memPart.D[3]||[]);
+          enterCode("G1"); answerMemory("다리"); const line=S.log[0].text;
+          return {ask:q.q.ask, mono:!!q.q.monologue, body, before, after, line, act:S.act.D}; })()""")
+        check("3막 범인의 질문은 「나는 왜 쿠키를 피에 찍어서 먹을까?」 — 답하지 않는 독백", r["ask"] == "나는 왜 쿠키를 피에 찍어서 먹을까?" and r["mono"] and "답하지 않는다" in r["body"], r["ask"])
+        check("독백 질문에는 답이 들어가지 않는다", r["before"] == r["after"], [r["before"], r["after"]])
+        check("판결로 넘어갈 때 범인의 독백이 뜬다", r["act"] == 4 and "내가 그녀를 기억하고 싶으니까" in r["line"], r["line"])
 
         # 문서 모음의 핸드아웃 탭도 새 목표 문구여야 한다
         hub = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
         check("문서 모음 핸드아웃 탭에 옛 범인 목표가 없다", "이름을 듣고 나면 선택해야 한다" not in hub)
         check("문서 모음 핸드아웃 탭에 형사 목표 새 문장이 있다 — 동생을 지켜라(스토커)", "동생 곁을 맴돌던 스토커" in hub and "동생의 비밀을 지켜라" not in hub)
 
-        # ── 엔딩 갈래 (2026-11-25) ──
+        # ── 엔딩 갈래 (2026-12-07: 모든 질문을 맞히면 마들렌) ──
         g = pg.evaluate("""(()=>{ const R={}; const S3=()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; };
+          const ALL=()=>{ S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; };
           const lastLog=()=>S.log[0].text;
           try{
           const E=DEFAULT_DATA.endings; R.n=E.length; R.last=E[E.length-1];
           const a3=DEFAULT_DATA.memory.find(m=>m.from===3).asks.map(q=>q.key); R.keys=a3;
           S3(); enterCode("G1"); answerMemory("다리"); R.det=[route(),confessOpen(),S.act.D];
-          setChannel(4); R.detLine=document.getElementById('body').innerText;
-          S3(); enterCode("G2"); S.found.D.push("G2#0"); answerMemory("피를 마셔 그들을 이해하려고"); endAct3(); endAct3(); R.cul=[route(),S.act.D];
-          setChannel(4); R.culLine=document.getElementById('body').innerText;
+          S3(); endAct3(); endAct3(); R.end=[route(),S.act.D,lastLog()];
           answerMemory("다리"); R.culBridge=qDone("bridge");
-          S3(); enterCode("G1"); enterCode("G2"); S.found.D.push("G2#0"); answerMemory("피를 마셔 그들을 이해하려고"); answerMemory("다리");
-          setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); R.both=lastLog();
+          S3(); ALL(); enterCode("G1"); answerMemory("다리");
+          setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); R.both=lastLog(); R.bothRoute=route();
+          S3(); ALL(); S.memWrong=["2#1"]; enterCode("G1"); answerMemory("다리"); R.wrong=[route(), JSON.stringify(verdictPick({charge:"all",confess:"S1"}))];
           S3(); endAct3(); endAct3(); setVerdict("charge","her"); setVerdict("confess","none"); R.none=verdictPick(S.verdict);
           S3(); endAct3(); setChannel(1); setChannel(4); endAct3(); R.arm=S.act.D;
           S3(); setChannel(4); R.act3hint=document.getElementById('body').innerText;
@@ -191,13 +181,12 @@ def main():
               g.get("n") == 10 and (g.get("last") or {}).get("id") == "E10"
               and (g.get("last") or {}).get("code") == "마들렌" and (g.get("last") or {}).get("hidden") is True, g.get("last"))
         check("3막 질문에 herReason·bridge 이름표", sorted(k or "" for k in (g.get("keys") or [])) == ["bridge", "herReason"], g.get("keys"))
-        check("형사만 맞히면 연쇄 살인마 갈래, 자수서 잠김, 4막", g.get("det") == ["detective", False, 4], g.get("det"))
-        check("형사만 — 판결 화면에 연쇄 살인마", "연쇄 살인마" in (g.get("detLine") or ""))
-        check("범인만 맞히고 시간이 끝나면 자수 갈래, 4막", g.get("cul") == ["culprit", 4], g.get("cul"))
-        check("범인만 — 판결 화면에 자수", "자수" in (g.get("culLine") or ""))
+        check("앞 막 질문을 안 맞힌 채 다리만 맞히면 보통 갈래, 자수서는 열려 있다, 4막", g.get("det") == ["plain", True, 4], g.get("det"))
+        check("시간이 끝나도 판결로 가고, 범인의 독백이 뜬다", (g.get("end") or [None])[:2] == ["plain", 4] and "내가 그녀를 기억하고 싶으니까" in (g.get("end") or ["","",""])[2], g.get("end"))
         check("시간이 끝난 뒤에는 형사의 질문이 닫힌다", g.get("culBridge") is False, g.get("culBridge"))
-        check("둘 다 맞히면 고른 엔딩 뒤에 마들렌", "페이스트리" in (g.get("both") or "") and "마들렌" in (g.get("both") or ""), g.get("both"))
-        check("둘 다 못 맞히면 취조서와 상관없이 E4", g.get("none") == ["E4"], g.get("none"))
+        check("모든 질문을 맞히면 고른 엔딩 뒤에 마들렌", g.get("bothRoute") == "both" and "페이스트리" in (g.get("both") or "") and "마들렌" in (g.get("both") or ""), g.get("both"))
+        check("2막 형사의 질문을 틀린 채 넘어가면 마들렌은 없다", g.get("wrong") == ["plain", '["E1"]'], g.get("wrong"))
+        check("다 못 맞혀도 엔딩은 두 서류가 정한다 (E4 고정 없음)", g.get("none") == ["E5"], g.get("none"))
         check("한 번만 누르고 채널을 옮기면 넘어가지 않는다", g.get("arm") == 3, g.get("arm"))
         check("옛 설계·바꾼 질문은 저장소 질문으로 되돌린다", g.get("mig") == [True, True], g.get("mig"))
         check("3막 화면은 '두 질문을 모두'라고 하지 않고 형사의 질문으로 판결에 간다고 한다",
@@ -240,7 +229,7 @@ def main():
         r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=2; S.memDone.D=[1]; enterCode("B3"); enterCode("B5");
               S.found.D.push("B3#0"); setChannel(4); answerMemory("어머니"); answerMemory("진짜 범인"); const a=S.log[0].text;
               S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); setChannel(4); answerMemory("다리"); const b=S.log[0].text;
-              S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); enterCode("G2"); S.found.D.push("G2#0"); answerMemory("피를 마셔 그들을 이해하려고"); answerMemory("다리");
+              S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; enterCode("G1"); answerMemory("다리");
               setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); const c=S.log[0].text; setChannel(4); const d=document.getElementById('body').innerText;
               return {a,b,c,d}; })()""")
         check("2→3 전환에도 비비기 멘트", "3막으로" in r["a"] and "비벼서 봐라" in r["a"], r["a"])
@@ -249,12 +238,6 @@ def main():
         check("둘 다 맞힌 엔딩 기록: 고른 엔딩 먼저, 다 읽은 뒤 마들렌",
               "다 읽은 뒤" in c and "「마들렌」" in c and c.find("「페이스트리」") < c.find("「마들렌」"), c)
         check("둘 다 맞힌 판결 화면도 같은 순서", "다 읽은 뒤" in r["d"] and "그녀의 이야기" in r["d"])
-        lk = pg.evaluate("""(()=>{ const go=()=>{ S=freshState(); start(); S.act.D=4; S.memDone.D=[1,2,3]; enterCode("G1"); S.memPart.D[3]=[askByKey("bridge").i];
-              S.verdict={charge:"all"}; setChannel(4); return document.getElementById('body').innerText; };
-              const a=go(); const keep=DEFAULT_DATA.memory; const m=JSON.parse(JSON.stringify(D.memory)); m[2].asks.reverse(); D.memory=m;
-              const b=go(); D.memory=keep; return [a,b]; })()""")
-        check("자수서 잠금 안내가 herReason 질문을 이름표로 찾는다", lk[0] == lk[1] and "그녀가 왜 쿠키를 먹는지" in lk[0], [lk[0][-160:], lk[1][-160:]])
-
         # ── 비비기 ──
         def lay(card):
             pg.evaluate(f"(()=>{{ if(!$('shutter').hidden) closeSheet(); viewCard='{card}'; ch=2; render();}})()")
@@ -349,7 +332,7 @@ def main():
         check("자수서 같은 문장 — 나·피의자는 S1, 김서연·그녀·다리 위 그 애는 S2, 그 밖은 적지 않은 것",
               r["k"] == ["S1","S1","S2","S2","S2",None], r["k"])
         r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=4; S.memDone.D=[1,2,3];
-          const qa=askByKey("herReason"), qb=askByKey("bridge"); S.memPart.D[3]=[qa.i,qb.i];
+          const qa=askByKey("herReason"), qb=askByKey("bridge"); S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; S.memPart.D[3]=[qb.i];
           verdictText("confess","나"); const early=(S.verdict||{}).confess;
           const T=()=>verdictHtml().replace(/<[^>]+>/g," ");
           setChannel(4); const b0=T();
@@ -371,10 +354,6 @@ def main():
           const a=askOpen("D",q); S.found.D.push("G2#0"); const b=askOpen("D",q); Object.assign(S,JSON.parse(sv)); return {a,b}; })()""")
         check("3막 범인의 질문은 G2 의 쿠키(기억 ④ 지시)를 찾은 뒤에야 뜬다", r["a"] is False and r["b"] is True, r)
         # ── 3차 플레이테스트 뒤 (2026-11-26) ──
-        r = pg.evaluate("""(()=>{ const q=D.memory.find(x=>x.from===3).asks.find(a=>a.key==="herReason");
-          const t=v=>askHit(q,v); return {no:["이해","피 맛","사람 맛","사람이 좋아서","피를 좋아하니까","피가 좋아서"].filter(t),
-            yes:["피를 마셔 그들을 이해하려고","피를 마시면 그 사람을 알 것 같아서","피로 사람을 이해하려고"].filter(v=>!t(v))}; })()""")
-        check("3막 범인의 질문은 일기장의 뜻(피로 그 사람을 알려 한다)이 있어야 맞다", not r["no"] and not r["yes"], r)
         r = pg.evaluate("""(()=>{ const E=D.endings.map(e=>e.id); return {a:endingCall([E[0]]), all:E.map(i=>endingCall([i]))}; })()""")
         bad = [t for t in r["all"] if re.search(r"「[^」]*[가-힣]」을", t) and not re.search(r"「[^」]*[가-힣]」을", t) is None and False]
         def josa_ok(t):
