@@ -76,7 +76,7 @@ def main(argv) -> int:
     m = re.search(r"(\d+)장 — 현장 카드", hub)
     check(f"문서 모음 구성의 카드 총수가 티비 설계와 같다 ({n})", bool(m) and int(m.group(1)) == n,
           m.group(1) if m else "\"N장 — 현장 카드\" 가 없다")
-    m = re.search(r"카드 (\d+)장 · 종이 핸드아웃", hub)
+    m = re.search(r"<td>카드 (\d+)장", hub)
     check(f"문서 모음 소개서의 카드 수가 같다 ({n})", bool(m) and int(m.group(1)) == n,
           m.group(1) if m else "소개서 구성 줄이 없다")
 
