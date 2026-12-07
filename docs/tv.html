@@ -322,7 +322,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 58,
+  "version": 59,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -523,7 +523,11 @@ const DEFAULT_DATA = {
           "y": 64,
           "r": 7,
           "hint": "증거 번호표 2 — 감식관이 남긴 표지. 이 현장의 감정서가 있다",
-          "card": "X5"
+          "card": "X5",
+          "pic": {
+            "src": "img/news-forensic.jpg",
+            "cap": "뉴스 — 국과수 법의관. \"사망 원인 및 경위 추가 조사 필요.\""
+          }
         }
       ]
     },
@@ -632,7 +636,11 @@ const DEFAULT_DATA = {
           "x": 92,
           "y": 7,
           "r": 6,
-          "hint": "02:41 — 2시 퇴근 후에 버스를 타고 집 앞 편의점에 들른 것 같다. 집까지는 걸어서 5분 정도이다"
+          "hint": "02:41 — 2시 퇴근 후에 버스를 타고 집 앞 편의점에 들른 것 같다. 집까지는 걸어서 5분 정도이다",
+          "pic": {
+            "src": "img/news-clerk.jpg",
+            "cap": "뉴스 — 편의점 직원(참고인). \"그날 밤에도 왔었어요. 평소랑은 좀 달랐지… 뭔가 불안해 보였달까?\""
+          }
         }
       ]
     },
@@ -742,7 +750,11 @@ const DEFAULT_DATA = {
           "x": 39,
           "y": 48,
           "r": 5,
-          "hint": "★난간 위의 쿠키 부스러기 — 둘이 나눠 먹은 쿠키인 것 같다"
+          "hint": "★난간 위의 쿠키 부스러기 — 둘이 나눠 먹은 쿠키인 것 같다",
+          "pic": {
+            "src": "img/bridge-rail.jpg",
+            "cap": "난간 — 쿠키 부스러기가 아직 남아 있다. 두 아이가 나란히 앉았던 자리."
+          }
         },
         {
           "x": 55,
@@ -755,6 +767,24 @@ const DEFAULT_DATA = {
           "y": 10,
           "r": 6,
           "hint": "막 켜지는 가로등 — 해 질 녘. 밤이 되어 가며 가로등이 켜진다. 주변에는 아무도 없는 듯하다"
+        },
+        {
+          "x": 33,
+          "y": 84,
+          "r": 6,
+          "hint": "다리 밑 — 물가에 무언가 떨어져 있다",
+          "pic": {
+            "src": "img/dallim-under-2007.jpg",
+            "cap": "2007년 여름, 다리 아래. 물가에 무언가 떨어져 있다.",
+            "next": {
+              "src": "img/brick-wallet.jpg",
+              "cap": "벽돌 하나와 지갑 하나. 벽돌 모서리에 검붉은 얼룩.",
+              "next": {
+                "src": "img/mother-photo.jpg",
+                "cap": "지갑 속 사진 — 한 여자가 아이를 안고 웃고 있다."
+              }
+            }
+          }
         }
       ]
     },
@@ -793,8 +823,7 @@ const DEFAULT_DATA = {
             "src": "img/closet.jpg",
             "cap": "옷장 안 — 밀봉된 하트 쿠키, 뜯지 않았다. 벽의 작은 피 손자국 — 어른 손이 아니다. 그날 누군가 이 옷장 안에 있었다."
           }
-        }
-      ,
+        },
         {
           "x": 33,
           "y": 42,
@@ -1357,9 +1386,9 @@ function keypad(w,mine){ /* 티비 아래 입력창 하나. 기억 채널에서�
 function specialOf(id){ return (D.specials||[]).find(x=>x.id===id); }
 function eulReul(w){ return /[013678]$/.test(w)?"을":"를"; }
 /* 이어지는 사진 — 지점(pic) 또는 막의 질문(pic)에 붙은 사진을 시트로 띄운다. 닫으면 원래 화면으로 */
-function openPic(src, cap){ const back=!$("shutter").hidden&&$("sheet").querySelector(".bigview")?bigId:null; /* 크게 보기에서 열었으면 닫을 때 그리로 */
-  openSheet(sh=>{ sh.innerHTML=`<div class="picview"><div class="row" style="align-items:center"><h3 style="flex:1">이어지는 사진</h3><button id="picClose" style="flex:0 0 auto">닫기</button></div><img src="${esc(src)}" alt=""><p class="hint">${esc(cap||"")}</p></div>`; $("picClose").onclick=()=>{ if(back) bigView(back); else closeSheet(); }; }); }
-function openPicFor(id, i){ const h=((D.cards[id]||{}).hotspots||[])[i]; if(h&&h.pic) openPic(h.pic.src, h.pic.cap); }
+function openPic(src, cap, next, back0){ const back=back0!==undefined?back0:(!$("shutter").hidden&&$("sheet").querySelector(".bigview")?bigId:null); /* 크게 보기에서 열었으면 닫을 때 그리로 */
+  openSheet(sh=>{ sh.innerHTML=`<div class="picview"><div class="row" style="align-items:center"><h3 style="flex:1">이어지는 사진</h3><button id="picClose" style="flex:0 0 auto">닫기</button></div><img src="${esc(src)}" alt=""><p class="hint">${esc(cap||"")}</p>${next?`<button id="picNext" class="take picbtn">더 가까이 본다 ▸</button>`:""}</div>`; $("picClose").onclick=()=>{ if(back) bigView(back); else closeSheet(); }; if(next) $("picNext").onclick=()=>openPic(next.src, next.cap, next.next, back); }); }
+function openPicFor(id, i){ const h=((D.cards[id]||{}).hotspots||[])[i]; if(h&&h.pic) openPic(h.pic.src, h.pic.cap, h.pic.next); }
 function capText(h, i){ if(!h) return ""; let t=esc(h.hint); const sp=h.card&&specialOf(h.card);
   if(h.pic) t+=`<button class="take picbtn" data-pic="${i}">사진을 본다 ▸</button>`;
   if(sp) t+=`<b class="take">\u25a3 ${esc(sp.kind)} 카드 ${esc(sp.id)}${eulReul(sp.id)} 꺼낸다${sp.only==="D"?" — 형사만 읽는다":sp.only==="C"?" — 범인만 읽는다":""}</b>`;

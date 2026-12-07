@@ -15,6 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HO = ROOT / "text" / "핸드아웃.md"
 OUT = ROOT / "docs"
 FONTS = (ROOT / "design" / "fonts").as_uri()
+IMG = (ROOT / "docs" / "img").as_uri()
 
 CSS = """
 @font-face{font-family:"RB Batang";src:url("%(f)s/GowunBatang-400-subset.ttf");font-weight:400}
@@ -45,6 +46,8 @@ hr{border:0;border-top:1px solid var(--rule);margin:4mm 0}
 .part h2+.when{margin-top:1mm}
 .rule-line{border-bottom:2px solid var(--ink);margin:0 0 3mm}
 .stop{break-before:page;break-after:page;height:178mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--dim)}
+.cover .face{width:34mm;height:34mm;object-fit:cover;border-radius:50%%;border:1.5px solid var(--ink);margin:0 auto 7mm;display:block;filter:sepia(.25)}
+.art{width:100%%;margin:0 0 4mm;border:1px solid var(--rule)}
 .stop .big{font:700 30pt "RB Mono",monospace;color:var(--rule);line-height:1}
 .stop p{font-size:10pt;margin-top:5mm}
 .stop b{color:var(--stamp)}
@@ -89,13 +92,15 @@ def stop(label, who):
             f'<p>다음 장은 <b>{label}</b>입니다.<br>{who}</p></div>').replace(">STOP<", ">멈춤<")
 
 
-def part(title, when, body, open_=False):
+def part(title, when, body, open_=False, art=None):
     cls = "when open" if open_ else "when"
-    return f'<section class="part"><h2>{title}</h2><div class="{cls}">{when}</div><div class="rule-line"></div>{html(body)}</section>'
+    img = f'<img class="art" src="{IMG}/{art}" alt="">' if art else ""
+    return f'<section class="part"><h2>{title}</h2><div class="{cls}">{when}</div><div class="rule-line"></div>{img}{html(body)}</section>'
 
 
-def cover(kicker, title, sub, seal_title, seal):
-    return (f'<section class="cover"><div class="kicker">{kicker}</div><h1>{title}</h1><div class="sub">{sub}</div>'
+def cover(kicker, title, sub, seal_title, seal, face=None):
+    img = f'<img class="face" src="{IMG}/{face}" alt="">' if face else ""
+    return (f'<section class="cover">{img}<div class="kicker">{kicker}</div><h1>{title}</h1><div class="sub">{sub}</div>'
             f'<div class="seal"><b>{seal_title}</b>{seal}</div></section>')
 
 
@@ -113,7 +118,7 @@ def build():
     mem = [(k, v) for k, v in crim.items() if k.startswith("기억")]
     inner = cover("쿠키 살인 사건", "범인", "핸드아웃", "혼자 읽습니다",
                   "지금은 <strong>시작 페이지</strong>만 읽습니다.<br>기억 ①~④는 티비가 "
-                  "“▶ 범인: 기억 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.")
+                  "“▶ 범인: 기억 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.", face="killer.jpg")
     inner += part("시작 페이지", "지금 읽습니다", crim["시작 페이지"], open_=True)
     for k, v in mem:
         num = re.search(r"기억 (\S)", k).group(1)
@@ -137,7 +142,7 @@ def build():
         secrets.append((num, body.strip()))
     inner = cover("쿠키 살인 사건", "형사", "핸드아웃", "혼자 읽습니다",
                   "지금은 <strong>본문</strong>만 읽습니다.<br>비밀 ①~③은 티비가 "
-                  "“▶ 형사: 비밀 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.")
+                  "“▶ 형사: 비밀 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.", face="detective.jpg")
     inner += part("형사", "지금 읽습니다", main + rest_after, open_=True)
     for num, body in secrets:
         inner += stop(f"비밀 {num}", "티비가 “▶ 형사: 비밀 %s%s 읽는다”고 할 때만 넘깁니다." % (num, EUL[num]))
@@ -153,7 +158,8 @@ def build():
                   "티비나 엔딩 카드가 가리킬 때만, 가리킨 쪽만 엽니다.")
     for k, label in [(s1, "엔딩 S1"), (s2, "엔딩 S2"), (s3, "엔딩 S3"), (s4, "엔딩 S4"), ("그녀의 이야기", "숨은 이야기")]:
         inner += stop(label, "티비나 엔딩 카드가 가리킬 때만 넘깁니다.")
-        inner += part(k, "가리킬 때만", top[k])
+        art = {"엔딩 S3": "news-prosecutor.jpg", "숨은 이야기": "family-frame.jpg"}.get(label)
+        inner += part(k, "가리킬 때만", top[k], art=art)
     yield "엔딩책자", "엔딩 책자", inner
 
 
