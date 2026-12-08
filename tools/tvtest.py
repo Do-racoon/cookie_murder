@@ -41,7 +41,7 @@ def main():
 
         check("콘솔 오류가 없다", not errors, errors[:3])
         ver = pg.evaluate("DEFAULT_DATA.version")
-        check("DEFAULT_DATA.version 이 61 이다", ver == 61, ver)
+        check("DEFAULT_DATA.version 이 62 이다", ver == 62, ver)
 
         e2 = pg.evaluate("(DEFAULT_DATA.endings.find(e=>e.id==='E2')||{}).code")
         check("엔딩 E2 코드가 쇼트브레드다", e2 == "쇼트브레드", e2)
@@ -141,7 +141,7 @@ def main():
         r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G2"); S.found.D.push("G2#0");
           const q=askByKey("herReason"); const before=JSON.stringify(S.memPart.D[3]||[]); setChannel(4); const body=document.getElementById('body').innerText;
           answerMemory("내가 그녀를 기억하고 싶으니까"); const after=JSON.stringify(S.memPart.D[3]||[]);
-          enterCode("G1"); answerMemory("다리"); const line=S.log[0].text;
+          enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리"); const line=S.log[0].text;
           return {ask:q.q.ask, mono:!!q.q.monologue, body, before, after, line, act:S.act.D}; })()""")
         check("3막 범인의 질문은 「나는 왜 쿠키를 피에 찍어서 먹을까?」 — 답하지 않는 독백", r["ask"] == "나는 왜 쿠키를 피에 찍어서 먹을까?" and r["mono"] and "답하지 않는다" in r["body"], r["ask"])
         check("독백 질문에는 답이 들어가지 않는다", r["before"] == r["after"], [r["before"], r["after"]])
@@ -152,6 +152,12 @@ def main():
         check("문서 모음 핸드아웃 탭에 옛 범인 목표가 없다", "이름을 듣고 나면 선택해야 한다" not in hub)
         check("문서 모음 핸드아웃 탭에 형사 목표 새 문장이 있다 — 동생을 지켜라(스토커)", "동생 곁을 맴돌던 스토커" in hub and "동생의 비밀을 지켜라" not in hub)
 
+        # ── 4차 플레이테스트 뒤 (2026-12-08) ──
+        r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); answerMemory("다리"); const a=S.act.D;
+          enterCode("G2"); S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리"); const b=S.act.D;
+          const q1=DEFAULT_DATA.memory[0].asks[1]; return {a,b,vic:askHit(q1,"피해자"),her:askHit(q1,"그녀"),sis:askHit(q1,"내 동생")}; })()""")
+        check("3막 형사의 질문은 다리 사진(G5)을 연 뒤에야 나타난다 — G1 만 열고는 '다리'가 안 먹는다", r["a"] == 3 and r["b"] == 4, r)
+        check("1막 형사의 질문은 '피해자'로는 안 풀린다(그녀·내 동생은 된다)", r["vic"] is False and r["her"] and r["sis"], r)
         # ── 엔딩 갈래 (2026-12-07: 모든 질문을 맞히면 마들렌) ──
         g = pg.evaluate("""(()=>{ const R={}; const S3=()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; };
           const ALL=()=>{ S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; };
@@ -159,12 +165,12 @@ def main():
           try{
           const E=DEFAULT_DATA.endings; R.n=E.length; R.last=E[E.length-1];
           const a3=DEFAULT_DATA.memory.find(m=>m.from===3).asks.map(q=>q.key); R.keys=a3;
-          S3(); enterCode("G1"); answerMemory("다리"); R.det=[route(),confessOpen(),S.act.D];
+          S3(); enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리"); R.det=[route(),confessOpen(),S.act.D];
           S3(); endAct3(); endAct3(); R.end=[route(),S.act.D,lastLog()];
           answerMemory("다리"); R.culBridge=qDone("bridge");
-          S3(); ALL(); enterCode("G1"); answerMemory("다리");
+          S3(); ALL(); enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리");
           setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); R.both=lastLog(); R.bothRoute=route();
-          S3(); ALL(); S.memWrong=["2#1"]; enterCode("G1"); answerMemory("다리"); R.wrong=[route(), JSON.stringify(verdictPick({charge:"all",confess:"S1"}))];
+          S3(); ALL(); S.memWrong=["2#1"]; enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리"); R.wrong=[route(), JSON.stringify(verdictPick({charge:"all",confess:"S1"}))];
           S3(); endAct3(); endAct3(); setVerdict("charge","her"); setVerdict("confess","none"); R.none=verdictPick(S.verdict);
           S3(); endAct3(); setChannel(1); setChannel(4); endAct3(); R.arm=S.act.D;
           S3(); setChannel(4); R.act3hint=document.getElementById('body').innerText;
@@ -228,8 +234,8 @@ def main():
         check("옛 판: 질문 둘만 맞힌 저장값에서 서랍을 누르면 2막", pg.evaluate("S.act.D") == 2)
         r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=2; S.memDone.D=[1]; enterCode("B3"); enterCode("B5");
               S.found.D.push("B3#0"); setChannel(4); answerMemory("어머니"); answerMemory("진짜 범인"); const a=S.log[0].text;
-              S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); setChannel(4); answerMemory("다리"); const b=S.log[0].text;
-              S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; enterCode("G1"); answerMemory("다리");
+              S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); setChannel(4); answerMemory("다리"); const b=S.log[0].text;
+              S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리");
               setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); const c=S.log[0].text; setChannel(4); const d=document.getElementById('body').innerText;
               return {a,b,c,d}; })()""")
         check("2→3 전환에도 비비기 멘트", "3막으로" in r["a"] and "비벼서 봐라" in r["a"], r["a"])
