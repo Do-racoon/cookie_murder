@@ -168,6 +168,19 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 .led{width:1.4cqw;height:1.4cqw;border-radius:50%;background:#3a1a16;box-shadow:inset 0 0 2px #000}
 .led.on{background:#ff5a4c;box-shadow:0 0 8px #ff5a4c}
 .grille{width:100%;flex:1 1 3cqw;min-height:3cqw;background:repeating-linear-gradient(180deg,#1d150f 0 3px,#3b2816 3px 6px);border-radius:.8cqw;box-shadow:inset 0 0 6px rgba(0,0,0,.7)}
+/* 스피커 자리 = 코드 넣는 곳. 장식 그릴이던 칸에 작은 표시창과 단추를 박았다. 시작 전에는 그릴 그대로 */
+.panel:has(.kwrap:not([hidden])) .grille{display:none}
+.panel .kwrap{width:100%;flex:1 1 auto;min-height:0;box-sizing:border-box;border:0;border-radius:.8cqw;padding:.9cqw;gap:.7cqw;
+  background:linear-gradient(rgba(14,10,7,.55),rgba(14,10,7,.55)),repeating-linear-gradient(180deg,#1d150f 0 3px,#3b2816 3px 6px);box-shadow:inset 0 0 6px rgba(0,0,0,.8)}
+.panel .khead{font-family:var(--mono);font-size:clamp(9px,1.12cqw,28px);color:#cbb88f;flex-direction:column;align-items:flex-start;gap:0}
+.panel .keypad{flex-direction:column;gap:.6cqw}
+.panel .keypad input{width:100%;box-sizing:border-box;background:#0c0906;border:1px solid #574538;border-radius:.6cqw;color:var(--amber);text-shadow:0 0 6px rgba(231,181,90,.55);
+  text-align:center;font-size:max(16px,2.3cqw);padding:.5cqw .6cqw;box-shadow:inset 0 2px 6px rgba(0,0,0,.8)}
+.panel .keypad input::placeholder{font-size:max(12px,1.2cqw);color:#7d6c52;text-shadow:none}
+.panel .keypad input.word{font-size:max(16px,1.6cqw)}
+.panel .keypad button{width:100%;text-align:center;font-family:var(--digit);font-size:clamp(11px,1.5cqw,38px);letter-spacing:.12em;padding:.6cqw;border-radius:.8cqw;
+  background:linear-gradient(#5a4326,#2f2213);border:1px solid #8a6a3a;color:#f3dca8;box-shadow:0 2px 0 #000}
+.panel .kmsg{font-size:clamp(10px,1.12cqw,28px);line-height:1.4;padding:.5cqw .7cqw;border-radius:.5cqw;background:rgba(0,0,0,.6);overflow:auto;min-height:0;flex:0 1 auto}
 .brand{font-family:var(--digit);font-size:clamp(8px,1.36cqw,34px);letter-spacing:.14em;color:#d2b88b;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:clip}
 .feet{display:flex;justify-content:space-between;padding:0 6cqw}
 .feet i{width:4cqw;height:2.2cqw;background:linear-gradient(#3a2414,#1b0f08);border-radius:0 0 .8cqw .8cqw}
@@ -196,6 +209,11 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
   .pbtn{font-size:clamp(14px,3.8cqw,18px);padding:2cqw 1cqw;border-radius:2cqw}
   .prow{gap:1cqw}
   .grille,.brand{display:none}
+  .panel .kwrap{grid-column:1/-1;padding:2cqw;gap:1.5cqw;border-radius:2cqw}
+  .panel .keypad{flex-direction:row}
+  .panel .keypad input{flex:1 1 auto;width:auto;min-width:0}
+  .panel .keypad button{width:auto;flex:0 0 auto;padding:1.5cqw 4cqw;font-size:clamp(13px,3.6cqw,17px)}
+  .panel .khead,.panel .kmsg{font-size:clamp(12px,3.2cqw,15px)}
   .led{width:2.2cqw;height:2.2cqw}
   .feet{padding:0 10cqw}
   .feet i{width:7cqw;height:3.5cqw}
@@ -203,16 +221,13 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
   .antenna i{height:9cqw;width:.8cqw}
 }
 
-/* ===== 가로 전제 ===== 가로로 든 폰·태블릿·모니터에서는 세트가 화면 높이에 꼭 맞고, 리모컨(입력)은 오른쪽에 선다.
+/* ===== 가로 전제 ===== 가로로 든 폰·태블릿·모니터에서는 세트가 화면 높이에 꼭 맞고, 입력창은 세트 안 스피커 자리에 있다.
    세트 높이 ≈ 폭 × 0.605 (4:3 화면 + 베젤 + 캐비닛). 안테나·다리는 접어서 화면에 자리를 준다. */
 @media (orientation:landscape){
   body{padding-block:8px}
   .room{max-width:none;flex-direction:row;align-items:center;justify-content:center;gap:14px;min-height:calc(100dvh - 16px)}
   .tv{flex:0 1 auto;width:min(100%,calc((100dvh - 20px) / .605))}
   .antenna,.feet{display:none}
-  .kwrap{flex:0 0 clamp(170px,24vw,280px);align-self:center}
-  .kwrap .keypad{flex-direction:column}
-  .room:has(.kwrap:not([hidden])) .tv{width:min(calc(100% - clamp(170px,24vw,280px) - 14px),calc((100dvh - 20px) / .605))}
 }
 
 /* in-screen controls */
@@ -305,15 +320,15 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
         <div class="dial" id="dial"></div>
         <div class="prow"><button class="pbtn" id="btnSetP" title="설정">⚙</button><button class="pbtn" id="btnSwapP" title="폰을 넘긴다" hidden>⇄</button></div>
         <div class="grille"></div>
+        <div class="kwrap" id="kwrap" hidden>
+          <div class="khead"><span id="kleft"></span><span id="kmode">카드 코드</span></div>
+          <form class="keypad" id="keypad"><input id="keyIn" autocomplete="off" autocapitalize="characters" aria-label="입력"><button class="primary" type="submit" id="keyBtn">입력</button></form>
+          <div class="kmsg" id="kmsg" hidden></div>
+        </div>
         <div class="brand">SUSPECT·VISION</div>
       </div>
     </div>
     <div class="feet"><i></i><i></i></div>
-  </div>
-  <div class="kwrap" id="kwrap" hidden>
-    <div class="khead"><span id="kleft"></span><span id="kmode">카드 코드</span></div>
-    <form class="keypad" id="keypad"><input id="keyIn" autocomplete="off" autocapitalize="characters" aria-label="입력"><button class="primary" type="submit" id="keyBtn">입력</button></form>
-    <div class="kmsg" id="kmsg" hidden></div>
   </div>
 </div>
 <div class="shutter" id="shutter" hidden><div class="sheet" id="sheet"></div></div>
@@ -326,7 +341,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 66,
+  "version": 67,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -1382,7 +1397,7 @@ function renderInner(){
   $("osdR").innerHTML=`${roleName(w)} ${actLabel(S.act[w])} <span class="rec"></span><span id="clock">${stamp()}</span>`;
   const k=CH[ch-1].key;
   if(k==="status") body.innerHTML=`<div class="chname">${roleName(w)} ${actLabel(S.act[w])} ${D.shared?"":"· 상대 "+S.act[other(w)]+"막"} ${role==="TV"&&!D.shared?`· <span class="pill">${roleName(w)}이(가) 보는 중</span>`:""}</div><div class="logl">${S.log.map(e=>`<div class="e ${e.who} ${e.kind}"><time>${e.t}</time><span>${esc(e.text)}</span></div>`).join("")}</div>
-      <div class="ctl"><div class="hint">아래 입력창에 카드 코드를 넣는다. ★ 카드는 사진이 뜨고, 기억 채널에서는 같은 창이 기억의 답 입력이 된다.${canWrite===false?" 이 폰은 보기 전용이다.":""}${offlineNote?" 저장소 응답이 늦다.":""}</div></div>`;
+      <div class="ctl"><div class="hint">스피커 자리의 입력창에 카드 코드를 넣는다. ★ 카드는 사진이 뜨고, 기억 채널에서는 같은 창이 기억의 답 입력이 된다.${canWrite===false?" 이 폰은 보기 전용이다.":""}${offlineNote?" 저장소 응답이 늦다.":""}</div></div>`;
   else if(k==="photo") body.innerHTML=renderPhoto(w);
   else if(k==="memory") body.innerHTML=renderMemory(w);
   else body.innerHTML=renderSpecial(w);
@@ -1398,7 +1413,7 @@ function renderInner(){
   body.querySelectorAll("[data-end3]").forEach(b=>b.onclick=()=>endAct3());
 }
 let keyMode="code";
-function keypad(w,mine){ /* 티비 아래 입력창 하나. 기억 채널에서는 기억 답, 그 외에는 카드 코드 */
+function keypad(w,mine){ /* 티비 스피커 자리의 입력창 하나. 기억 채널에서는 기억 답, 그 외에는 카드 코드 */
   const kp=$("kwrap"), i=$("keyIn"), b=$("keyBtn"); kp.hidden=!(S&&S.started);
   if(kp.hidden) return;
   $("kleft").textContent=roleName(w)+" · "+actLabel(S.act[w]);
@@ -1468,8 +1483,8 @@ function renderMemory(w){
       : `<div class="memq" style="opacity:.55"><b>${esc(q.who)}의 질문</b> — 잠겨 있다<br>${esc(q.lock||"현장을 더 조사하면 나타난다.")}</div>`).join("");
     if(!reqLeft(w,m)&&!gateOpen(m)) s+=`<div class="memq"><b>${esc(GATE_LINE)}</b></div>`;
     if(m.from===3) s+=`<div class="row" style="flex:0 0 auto"><button data-end3="1" style="flex:0 0 auto">${S.endArm?"한 번 더 누르면 판결로 간다 — 되돌릴 수 없다":"시간이 끝났다 — 판결로 간다"}</button></div>`;
-    s+=`<div class="hint" style="color:var(--phos-dim)">${m.asks.some(q=>q.optional)?"형사의 질문을 맞히면 판결로 간다.":"두 질문을 모두 맞혀야 다음 막이 열린다."} 범인의 질문의 답은 형사가, 형사의 질문의 답은 범인이 알고 있다 — 묻고, 내어 주고, 받아 낸다. 기억 채널에 있을 때 아래 입력창에 답을 넣는다 — 어느 질문의 답이든 순서 없이. 틀리면 10초 동안 답을 넣을 수 없다.</div><div class="hint" id="ansLock"></div>`; }
-  else if(m) s+=`<div class="memq">${esc(m.ask)}</div><div class="hint" style="color:var(--phos-dim)">답은 사진의 힌트·문구·취조에서 들은 말 속에 있다. 기억 채널에 있을 때 아래 입력창에 답을 넣는다. 횟수 제한 없음.</div>`;
+    s+=`<div class="hint" style="color:var(--phos-dim)">${m.asks.some(q=>q.optional)?"형사의 질문을 맞히면 판결로 간다.":"두 질문을 모두 맞혀야 다음 막이 열린다."} 범인의 질문의 답은 형사가, 형사의 질문의 답은 범인이 알고 있다 — 묻고, 내어 주고, 받아 낸다. 기억 채널에 있을 때 스피커 자리의 입력창에 답을 넣는다 — 어느 질문의 답이든 순서 없이. 틀리면 10초 동안 답을 넣을 수 없다.</div><div class="hint" id="ansLock"></div>`; }
+  else if(m) s+=`<div class="memq">${esc(m.ask)}</div><div class="hint" style="color:var(--phos-dim)">답은 사진의 힌트·문구·취조에서 들은 말 속에 있다. 기억 채널에 있을 때 스피커 자리의 입력창에 답을 넣는다. 횟수 제한 없음.</div>`;
   else { const lt=lateAsks(w); if(lt.length) s+=lt.map(x=>{ const q=x.m.asks[x.i]; return `<div class="memq"><b>${esc(q.who)}의 질문 — 아직 열려 있다</b><br>${esc(q.ask)}</div>`; }).join("")+`<div class="hint" style="color:var(--phos-dim)">판결이 끝날 때까지 답할 수 있다.</div>`; s+=verdictHtml(); }
   return s;
 }
