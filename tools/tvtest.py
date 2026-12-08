@@ -41,7 +41,7 @@ def main():
 
         check("콘솔 오류가 없다", not errors, errors[:3])
         ver = pg.evaluate("DEFAULT_DATA.version")
-        check("DEFAULT_DATA.version 이 63 이다", ver == 63, ver)
+        check("DEFAULT_DATA.version 이 64 이다", ver == 64, ver)
 
         e2 = pg.evaluate("(DEFAULT_DATA.endings.find(e=>e.id==='E2')||{}).code")
         check("엔딩 E2 코드가 쇼트브레드다", e2 == "쇼트브레드", e2)
@@ -168,7 +168,7 @@ def main():
           return {ask:q.ask, near, l0, p0, bad, l1, blocked, passed, okAct:S.act.D, okWrong:(S.memWrong||[]).length}; })()""")
         check("2막 형사의 질문은 이름을 적으라고 한다", "이름을 적어라" in r["ask"], r["ask"])
         check("'그녀'·'진짜 범인'은 오답이 아니라 「이름을 성까지 적는다」 — 잠기지도 넘어가지도 않는다", "이름을 성까지" in r["near"] and not r["l0"] and r["p0"] == "[]", r)
-        check("틀리면 2분 동안 답이 잠긴다 — 그동안은 맞는 답도 안 들어간다", "2분 동안" in r["bad"] and r["l1"] and r["blocked"], r)
+        check("틀리면 10초 동안 답이 잠긴다 — 그동안은 맞는 답도 안 들어간다", "10초 동안" in r["bad"] and r["l1"] and r["blocked"], r)
         check("이름이 아닌 답으로 틀린 채 넘어가면 3막, 마들렌은 닫힌다", r["passed"] == [3, '["2#1"]', "plain"], r["passed"])
         check("김서연을 적으면 맞고 3막", r["okAct"] == 3 and r["okWrong"] == 0, r)
         # ── 엔딩 갈래 (2026-12-07: 모든 질문을 맞히면 마들렌) ──
