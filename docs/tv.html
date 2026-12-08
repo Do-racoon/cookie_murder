@@ -79,8 +79,11 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 @keyframes zap{0%{opacity:.9}60%{opacity:.4}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.screen.nosignal .static,.screen.zap .static{animation:none}}
 /* screen type scales with the set but stays readable: ~13px on a 390px phone, 15px from 560px up */
-.face{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;padding:2.2cqw 3cqw;gap:.8cqw;color:var(--phos);font-family:var(--mono);min-width:0;font-size:clamp(11px,3.3cqw,15px);line-height:1.45}
-.osd{display:flex;justify-content:space-between;align-items:baseline;gap:1.5cqw;font-family:var(--digit);font-size:clamp(15px,4.2cqw,22px);line-height:1.2;min-height:1.2em;color:var(--amber);letter-spacing:.05em;text-shadow:0 0 6px rgba(231,181,90,.6);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.face{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;padding:2.2cqw 3cqw;gap:.8cqw;color:var(--phos);font-family:var(--mono);min-width:0;font-size:clamp(13px,1.57cqw,44px);line-height:1.45}
+/* 글자는 티비와 함께 커진다 — 큰 화면에서도 브라운관 안의 글자 비율이 같다 */
+.face .hint{font-size:max(.8em,11px)}.face .tiny{font-size:max(.73em,10px)}.face .pill{font-size:.8em}.face label{font-size:.8em}
+.face .brandline{font-size:1.6em}.face .brandline small{font-size:.67em}
+.osd{display:flex;justify-content:space-between;align-items:baseline;gap:1.5cqw;font-family:var(--digit);font-size:clamp(13px,2.3cqw,64px);line-height:1.2;min-height:1.2em;color:var(--amber);letter-spacing:.05em;text-shadow:0 0 6px rgba(231,181,90,.6);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .osd>span:first-child{flex:0 0 auto}
 .osd>span:last-child{overflow:hidden;text-overflow:clip;min-width:0;text-align:right}
 .osd .rec{color:var(--red)}
@@ -158,17 +161,17 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 .knobwrap{display:flex;flex-direction:column;align-items:center;gap:.4cqw}
 .knob{width:9cqw;height:9cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4139,#1b1714 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 6px rgba(0,0,0,.7);position:relative;cursor:pointer;border:0;padding:0;flex:0 0 auto}
 .knob::after{content:"";position:absolute;left:50%;top:8%;width:.6cqw;height:30%;margin-left:-.3cqw;background:var(--amber);border-radius:2px;transform-origin:50% 140%;transform:rotate(var(--rot,0deg));transition:transform .25s}
-.klabel{font-family:var(--digit);font-size:clamp(10px,2.2cqw,15px);letter-spacing:.14em;color:#cbb88f}
-.dial{display:grid;grid-template-columns:1fr;gap:0;font-family:var(--digit);font-size:clamp(10px,2.3cqw,15px);color:#9c8c6c;width:100%;line-height:1.35}
+.klabel{font-family:var(--digit);font-size:clamp(10px,1.57cqw,40px);letter-spacing:.14em;color:#cbb88f}
+.dial{display:grid;grid-template-columns:1fr;gap:0;font-family:var(--digit);font-size:clamp(10px,1.57cqw,40px);color:#9c8c6c;width:100%;line-height:1.35}
 .dial button{background:none;border:0;padding:0 .4cqw;font:inherit;color:inherit;text-align:left;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .dial button.on{color:var(--amber);text-shadow:0 0 4px rgba(231,181,90,.6)}
 .led{width:1.4cqw;height:1.4cqw;border-radius:50%;background:#3a1a16;box-shadow:inset 0 0 2px #000}
 .led.on{background:#ff5a4c;box-shadow:0 0 8px #ff5a4c}
 .grille{width:100%;flex:1 1 3cqw;min-height:3cqw;background:repeating-linear-gradient(180deg,#1d150f 0 3px,#3b2816 3px 6px);border-radius:.8cqw;box-shadow:inset 0 0 6px rgba(0,0,0,.7)}
-.brand{font-family:var(--digit);font-size:clamp(8px,1.7cqw,13px);letter-spacing:.14em;color:#d2b88b;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:clip}
+.brand{font-family:var(--digit);font-size:clamp(8px,1.36cqw,34px);letter-spacing:.14em;color:#d2b88b;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:clip}
 .feet{display:flex;justify-content:space-between;padding:0 6cqw}
 .feet i{width:4cqw;height:2.2cqw;background:linear-gradient(#3a2414,#1b0f08);border-radius:0 0 .8cqw .8cqw}
-.pbtn{font-family:var(--digit);font-size:clamp(10px,2.3cqw,16px);letter-spacing:.12em;padding:.8cqw .6cqw;border-radius:1cqw;background:linear-gradient(#3a2f26,#1b1512);border:1px solid #574538;color:#e6d2a8;box-shadow:0 2px 0 #000;text-align:center;width:100%;line-height:1.2}
+.pbtn{font-family:var(--digit);font-size:clamp(10px,1.68cqw,42px);letter-spacing:.12em;padding:.8cqw .6cqw;border-radius:1cqw;background:linear-gradient(#3a2f26,#1b1512);border:1px solid #574538;color:#e6d2a8;box-shadow:0 2px 0 #000;text-align:center;width:100%;line-height:1.2}
 .pbtn:hover{background:linear-gradient(#45392e,#211a16)}
 .pbtn.end{color:#ff8a7a;border-color:#7a3a33;background:linear-gradient(#4a1f1a,#2a110e)}
 .pbtn.end:disabled{opacity:.35}
@@ -213,12 +216,12 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 }
 
 /* in-screen controls */
-.face button{background:rgba(216,240,200,.08);border:1px solid rgba(216,240,200,.35);color:var(--phos);border-radius:6px;padding:7px 10px;font-size:13px;text-shadow:none}
+.face button{background:rgba(216,240,200,.08);border:1px solid rgba(216,240,200,.35);color:var(--phos);border-radius:6px;padding:.45em .7em;font-size:.87em;text-shadow:none}
 .face button:hover{background:rgba(216,240,200,.16)}
 .face button.primary{background:rgba(231,181,90,.16);border-color:var(--amber);color:#f6dc9c}
 .face button.danger{background:rgba(194,70,60,.18);border-color:#d26c62;color:#ffb3aa}
 .face button small{color:var(--phos-dim)}
-.face input,.face select{background:rgba(0,0,0,.45);border:1px solid rgba(216,240,200,.35);color:var(--phos);border-radius:6px;padding:7px 10px;font-size:14px;text-shadow:none}
+.face input,.face select{background:rgba(0,0,0,.45);border:1px solid rgba(216,240,200,.35);color:var(--phos);border-radius:6px;padding:.45em .7em;font-size:.93em;text-shadow:none}
 .face label{color:var(--phos-dim)}
 .face .hint,.face .tiny{color:var(--phos-dim)}
 .face .pill{background:rgba(216,240,200,.12);color:var(--phos)}
@@ -233,7 +236,8 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 .brandline small{display:block;font-family:var(--digit);font-size:16px;color:var(--amber);letter-spacing:.1em}
 .start{display:flex;flex-direction:column;gap:8px}
 .kwrap{background:var(--tray);border:1px solid var(--tray-edge);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.khead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim)}
+.khead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 .6em;font-size:13px;color:var(--dim)}
+.khead>*{white-space:nowrap}
 .khead .acts i{width:12px;height:12px}
 .keypad{display:flex;gap:8px}
 .keypad input.ok{border-color:#6fb078;box-shadow:0 0 0 3px rgba(111,176,120,.25)}
@@ -322,7 +326,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 65,
+  "version": 66,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -883,7 +887,7 @@ const DEFAULT_DATA = {
           "ok": "그녀. 약 한 시간 전까지 둘은 마주 앉아 있었다."
         }
       ],
-      "ask": "그녀가 가족을 떠나 연락을 끊었던 것은 몇 년 동안인가? / 영수증의 국밥 2인분. 피의자는 그 밤 누구와 먹었나?",
+      "ask": "그녀가 다시 집으로 돌아온 건 몇 년 후인가? / 그는 누구와 국밥을 먹었나?",
       "answers": [],
       "reveal": "약 한 시간 전까지 함께 국밥을 먹던 사이. 그리고 그녀에게는 비어 있는 3년이 있다. — 석 달 전 맥주집의 기록을 연다."
     },
@@ -957,7 +961,7 @@ const DEFAULT_DATA = {
           ]
         }
       ],
-      "ask": "그녀가 제일 싫어한다는 그 쿠키를, 집에 늘 사다 놓던 사람은 누구인가? / 책상 위에 남긴 쿠키는 누구에게 보내는 편지였나?",
+      "ask": "그녀가 싫어하는 쿠키를 늘 집에 채워놓는 사람은 누구일까? / 이 쿠키는 누구에게 보내는 편지인가? 그 사람의 이름을 적어라.",
       "answers": [],
       "reveal": "쿠키는 진짜 범인에게 보낸 편지였다. 맥주집은 처음이 아니다. 그리고 그 쿠키는, 그녀의 어머니가 늘 사다 놓던 것이다. — 3년 전, 첫 번째 쿠키 살인의 기록을 연다."
     },
@@ -995,7 +999,7 @@ const DEFAULT_DATA = {
           "key": "bridge"
         }
       ],
-      "ask": "그녀는 왜 쿠키를 먹을까? / 피의자가 처음 쿠키를 먹은 곳은 어디인가?",
+      "ask": "나는 왜 쿠키를 피에 찍어서 먹을까? / 범인이 처음 쿠키를 먹은 곳은?",
       "answers": [],
       "reveal": "형사는 펜을 든다. 적을 것인가. — 이제 판결이다."
     }
