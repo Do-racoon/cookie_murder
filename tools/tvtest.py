@@ -41,7 +41,7 @@ def main():
 
         check("콘솔 오류가 없다", not errors, errors[:3])
         ver = pg.evaluate("DEFAULT_DATA.version")
-        check("DEFAULT_DATA.version 이 62 이다", ver == 62, ver)
+        check("DEFAULT_DATA.version 이 63 이다", ver == 63, ver)
 
         e2 = pg.evaluate("(DEFAULT_DATA.endings.find(e=>e.id==='E2')||{}).code")
         check("엔딩 E2 코드가 쇼트브레드다", e2 == "쇼트브레드", e2)
@@ -158,6 +158,19 @@ def main():
           const q1=DEFAULT_DATA.memory[0].asks[1]; return {a,b,vic:askHit(q1,"피해자"),her:askHit(q1,"그녀"),sis:askHit(q1,"내 동생")}; })()""")
         check("3막 형사의 질문은 다리 사진(G5)을 연 뒤에야 나타난다 — G1 만 열고는 '다리'가 안 먹는다", r["a"] == 3 and r["b"] == 4, r)
         check("1막 형사의 질문은 '피해자'로는 안 풀린다(그녀·내 동생은 된다)", r["vic"] is False and r["her"] and r["sis"], r)
+        r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=2; S.memDone.D=[1]; enterCode("B3"); S.found.D.push("B3#0");
+          const q=DEFAULT_DATA.memory[1].asks[1];
+          answerMemory("그녀"); const near=S.log[0].text, l0=S.ansLockUntil||0, p0=JSON.stringify(S.memPart.D[2]||[]);
+          answerMemory("형사"); const bad=S.log[0].text, l1=S.ansLockUntil>Date.now();
+          const n=S.log.length; answerMemory("어머니"); const blocked=S.log.length===n && !(S.memPart.D[2]||[]).length;
+          S.ansLockUntil=0; answerMemory("어머니"); answerMemory("피의자"); const passed=[S.act.D, JSON.stringify(S.memWrong||[]), route()];
+          S=freshState(); start(); S.act.D=2; S.memDone.D=[1]; enterCode("B3"); S.found.D.push("B3#0"); answerMemory("어머니"); answerMemory("김서연");
+          return {ask:q.ask, near, l0, p0, bad, l1, blocked, passed, okAct:S.act.D, okWrong:(S.memWrong||[]).length}; })()""")
+        check("2막 형사의 질문은 이름을 적으라고 한다", "이름을 적어라" in r["ask"], r["ask"])
+        check("'그녀'·'진짜 범인'은 오답이 아니라 「이름을 성까지 적는다」 — 잠기지도 넘어가지도 않는다", "이름을 성까지" in r["near"] and not r["l0"] and r["p0"] == "[]", r)
+        check("틀리면 2분 동안 답이 잠긴다 — 그동안은 맞는 답도 안 들어간다", "2분 동안" in r["bad"] and r["l1"] and r["blocked"], r)
+        check("이름이 아닌 답으로 틀린 채 넘어가면 3막, 마들렌은 닫힌다", r["passed"] == [3, '["2#1"]', "plain"], r["passed"])
+        check("김서연을 적으면 맞고 3막", r["okAct"] == 3 and r["okWrong"] == 0, r)
         # ── 엔딩 갈래 (2026-12-07: 모든 질문을 맞히면 마들렌) ──
         g = pg.evaluate("""(()=>{ const R={}; const S3=()=>{ S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; };
           const ALL=()=>{ S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; };
@@ -233,7 +246,7 @@ def main():
         tap("K6", 93, 52)
         check("옛 판: 질문 둘만 맞힌 저장값에서 서랍을 누르면 2막", pg.evaluate("S.act.D") == 2)
         r = pg.evaluate("""(()=>{ S=freshState(); start(); S.act.D=2; S.memDone.D=[1]; enterCode("B3"); enterCode("B5");
-              S.found.D.push("B3#0"); setChannel(4); answerMemory("어머니"); answerMemory("진짜 범인"); const a=S.log[0].text;
+              S.found.D.push("B3#0"); setChannel(4); answerMemory("어머니"); answerMemory("김서연"); const a=S.log[0].text;
               S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); setChannel(4); answerMemory("다리"); const b=S.log[0].text;
               S=freshState(); start(); S.act.D=3; S.memDone.D=[1,2]; S.memPart.D[1]=[0,1]; S.memPart.D[2]=[0,1]; enterCode("G1"); enterCode("G2"); if(!S.found.D.includes("G2#0")) S.found.D.push("G2#0"); enterCode("G5"); answerMemory("다리");
               setVerdict("charge","all"); setVerdict("confess","S1"); setVerdict("open",""); const c=S.log[0].text; setChannel(4); const d=document.getElementById('body').innerText;

@@ -322,7 +322,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 62,
+  "version": 63,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -918,8 +918,29 @@ const DEFAULT_DATA = {
           "who": "형사",
           "need": "B3",
           "lock": "책상 위 쿠키 카드를 열면 나타난다.",
-          "ask": "이 쿠키는 누구에게 보내는 편지인가?",
+          "ask": "이 쿠키는 누구에게 보내는 편지인가? 그 사람의 이름을 적어라.",
           "answers": [
+            "김서연",
+            "김 서연",
+            "김서연에게",
+            "김서연이",
+            "김서연이다",
+            "형사의 동생 김서연",
+            "내 동생 김서연",
+            "동생 김서연"
+          ],
+          "ok": "김서연. 쿠키는 진짜 범인에게 보내는 편지였다 — 이 남자는 그녀를 따라 했다.",
+          "passWrong": true,
+          "no": "틀렸다. 쿠키는 진짜 범인에게 보내는 편지였다 — 이 남자는 누군가를 따라 했다.",
+          "near": [
+            "서연",
+            "서연이",
+            "그녀",
+            "동생",
+            "내 동생",
+            "여동생",
+            "형사의 동생",
+            "의붓동생",
             "진짜 범인",
             "진범",
             "연쇄살인범",
@@ -927,15 +948,13 @@ const DEFAULT_DATA = {
             "연쇄살인마",
             "연쇄 살인마",
             "쿠키 살인범",
-            "쿠키 살인의 범인",
             "원래 범인",
             "첫 번째 범인",
             "그 범인",
-            "진짜 쿠키 살인범"
-          ],
-          "ok": "진짜 범인. 이 남자는 누군가를 따라 했다.",
-          "passWrong": true,
-          "no": "틀렸다. 쿠키는 진짜 범인에게 보내는 편지였다 — 이 남자는 누군가를 따라 했다."
+            "그 여자",
+            "302호",
+            "피해자"
+          ]
         }
       ],
       "ask": "그녀가 제일 싫어한다는 그 쿠키를, 집에 늘 사다 놓던 사람은 누구인가? / 책상 위에 남긴 쿠키는 누구에게 보내는 편지였나?",
@@ -1223,6 +1242,7 @@ function advanceLine(mm){ return mm.to>=(D.maxAct||4)?"이제 판결이다."+mon
 /* 질문은 다 풀렸는데 문이 닫혀 있던 묶음을, 문이 열린 순간 넘긴다 */
 function tryAdvance(who, stay){ const m=memFor(who); if(!m||!m.asks||!m.asks.length||reqLeft(who,m)||!gateOpen(m)) return false;
   S.act[who]=m.to; S.memDone[who].push(m.from); if(!stay) ch=4; log("이 방에서 열지 않은 곳을 열었다. "+advanceLine(m), who, "sys"); return true; }
+const ANS_LOCK_MS=120000; /* 찍기 막기 — 틀리면 2분 동안 답을 못 넣는다(4차 플레이테스트) */
 function answerMemory(v){
   const who=me(); const m=memFor(who); const late=lateAsks(who);
   if(!m&&!late.length){ toast("더는 기억의 질문이 없다."); return; }
@@ -1231,10 +1251,13 @@ function answerMemory(v){
     const cands=[]; if(m){ const dn=partDone(who,m); m.asks.forEach((q,i)=>{ if(!q.monologue&&!dn.includes(i)&&askOpen(who,q)&&!(S.act3Closed&&q.key==="bridge")) cands.push({m,i}); }); }
     late.forEach(x=>cands.push(x));
     if(!cands.length){ toast(m&&m.asks&&!reqLeft(who,m)&&!gateOpen(m)?GATE_LINE:"아직 질문이 나타나지 않았다. 현장을 더 조사한다."); return; }
+    const lockLeft=Math.ceil(((S.ansLockUntil||0)-Date.now())/1000);
+    if(lockLeft>0){ toast("틀린 뒤 2분 동안은 답을 넣을 수 없다 — "+lockLeft+"초 남았다. 그동안 상대에게 묻는다."); return; }
     const h=cands.find(x=>askHit(x.m.asks[x.i],v));
+    if(!h&&cands.some(x=>(x.m.asks[x.i].near||[]).some(a=>norm(a)===norm(v)))){ log("이 질문에는 그 사람의 이름을 성까지 적는다.", who, "bad"); return; }
     if(!h){ /* 틀려도 넘어가는 질문(passWrong) — 그 질문 하나만 남았을 때, 틀렸다고 알려 주고 맞힌 것처럼 넘긴다 */
       const pw=cands.length===1&&cands[0].m.asks[cands[0].i].passWrong?cands[0]:null;
-      if(!pw){ log("질문에 답했다 — 아니었다.", who, "bad"); return; }
+      if(!pw){ S.ansLockUntil=Date.now()+ANS_LOCK_MS; log("질문에 답했다 — 아니었다. 2분 동안 답을 넣을 수 없다. 그동안 상대에게 묻는다.", who, "bad"); return; }
       const pq=pw.m.asks[pw.i]; S.memPart[who][pw.m.from]=partDone(who,pw.m).concat([pw.i]); S.memWrong=(S.memWrong||[]).concat([pw.m.from+"#"+pw.i]); ch=4;
       if(pw.m===m&&!reqLeft(who,m)&&gateOpen(m)){ S.act[who]=m.to; S.memDone[who].push(m.from); log(pq.who+"의 질문 — "+(pq.no||"틀렸다.")+" "+advanceLine(m), who, "sys"); }
       else log(pq.who+"의 질문 — "+(pq.no||"틀렸다."), who, "bad");
@@ -1441,7 +1464,7 @@ function renderMemory(w){
       : `<div class="memq" style="opacity:.55"><b>${esc(q.who)}의 질문</b> — 잠겨 있다<br>${esc(q.lock||"현장을 더 조사하면 나타난다.")}</div>`).join("");
     if(!reqLeft(w,m)&&!gateOpen(m)) s+=`<div class="memq"><b>${esc(GATE_LINE)}</b></div>`;
     if(m.from===3) s+=`<div class="row" style="flex:0 0 auto"><button data-end3="1" style="flex:0 0 auto">${S.endArm?"한 번 더 누르면 판결로 간다 — 되돌릴 수 없다":"시간이 끝났다 — 판결로 간다"}</button></div>`;
-    s+=`<div class="hint" style="color:var(--phos-dim)">${m.asks.some(q=>q.optional)?"형사의 질문을 맞히면 판결로 간다.":"두 질문을 모두 맞혀야 다음 막이 열린다."} 범인의 질문의 답은 형사가, 형사의 질문의 답은 범인이 알고 있다 — 묻고, 내어 주고, 받아 낸다. 기억 채널에 있을 때 아래 입력창에 답을 넣는다 — 어느 질문의 답이든 순서 없이. 횟수 제한 없음.</div>`; }
+    s+=`<div class="hint" style="color:var(--phos-dim)">${m.asks.some(q=>q.optional)?"형사의 질문을 맞히면 판결로 간다.":"두 질문을 모두 맞혀야 다음 막이 열린다."} 범인의 질문의 답은 형사가, 형사의 질문의 답은 범인이 알고 있다 — 묻고, 내어 주고, 받아 낸다. 기억 채널에 있을 때 아래 입력창에 답을 넣는다 — 어느 질문의 답이든 순서 없이. 틀리면 2분 동안 답을 넣을 수 없다.</div><div class="hint" id="ansLock"></div>`; }
   else if(m) s+=`<div class="memq">${esc(m.ask)}</div><div class="hint" style="color:var(--phos-dim)">답은 사진의 힌트·문구·취조에서 들은 말 속에 있다. 기억 채널에 있을 때 아래 입력창에 답을 넣는다. 횟수 제한 없음.</div>`;
   else { const lt=lateAsks(w); if(lt.length) s+=lt.map(x=>{ const q=x.m.asks[x.i]; return `<div class="memq"><b>${esc(q.who)}의 질문 — 아직 열려 있다</b><br>${esc(q.ask)}</div>`; }).join("")+`<div class="hint" style="color:var(--phos-dim)">판결이 끝날 때까지 답할 수 있다.</div>`; s+=verdictHtml(); }
   return s;
@@ -1556,7 +1579,7 @@ window.addEventListener("resize",fitLayer);
 $("keypad").onsubmit=ev=>{ ev.preventDefault(); const i=$("keyIn"); const v=i.value.trim(); if(!v){ toast("빈 칸이다. 카드 앞면의 코드 네 글자를 넣고 입력을 누른다."); return; } i.value=""; i.blur(); if(keyMode==="mem"&&!findCard(v)) answerMemory(v); else enterCode(v); };
 $("btnSetP").onclick=settings;
 $("btnSwapP").onclick=swapSheet;
-setInterval(()=>{ const c=$("clock"); if(c&&S&&S.started) c.textContent=stamp(); },1000);
+setInterval(()=>{ const c=$("clock"); if(c&&S&&S.started) c.textContent=stamp(); const a=$("ansLock"); if(a){ const n=S?Math.ceil(((S.ansLockUntil||0)-Date.now())/1000):0; a.textContent=n>0?"틀린 답 — "+n+"초 뒤에 다시 답할 수 있다.":""; } },1000);
 
 /* ===================== BOOT ===================== */
 function boot(data){ S=freshState(); try{ const j=JSON.parse(localStorage.getItem("sbtv2_state")); if(j&&j.started) S=migrateState(j); }catch(e){} if(data&&data.S) S=migrateState(data.S); if(data&&data.ch) ch=data.ch; if(data&&data.viewer) viewer=data.viewer; render();
