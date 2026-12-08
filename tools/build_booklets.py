@@ -3,7 +3,13 @@
     python3 tools/build_booklets.py
 
 원문은 text/핸드아웃.md (Claude 문서에서 내보낸 것) 그대로다. 이 스크립트는 글을 고치지 않고
-나누고 앉히기만 한다. 기억·비밀·엔딩 앞마다 쪽을 하나 비워, 넘기다가 다음 글이 보이지 않게 한다.
+나누고 앉히기만 한다.
+
+핸드아웃의 기억 ①~④·비밀 ①~③은 한 장씩 따로 떼어 봉인하는 묶음이다(사용자, 12/08).
+묶음마다 앞표지(봉인 면) → 본문 → 뒤표지로 짝수 쪽을 채워, 양면 인쇄하면 묶음이 낱장 경계에서
+나뉜다. 앞표지와 뒤표지를 오른쪽 가장자리에서 스티커로 이으면 뜯기 전에는 안이 보이지 않는다.
+겉에는 기억·비밀의 번호만 쓴다 — 제목(「첫 살인」 등)은 안쪽에만.
+엔딩 책자는 예전처럼 한 권, 갈래 앞마다 「멈춤」 쪽을 둔다.
 """
 import pathlib
 import re
@@ -51,6 +57,19 @@ hr{border:0;border-top:1px solid var(--rule);margin:4mm 0}
 .stop .big{font:700 30pt "RB Mono",monospace;color:var(--rule);line-height:1}
 .stop p{font-size:10pt;margin-top:5mm}
 .stop b{color:var(--stamp)}
+.sealface{position:relative;height:210mm;width:148mm;background:var(--kraft);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 18mm;box-sizing:border-box;overflow:hidden}
+.sealface .kicker{font:700 9pt "RB Mono",monospace;letter-spacing:.2em;color:var(--dim)}
+.sealface h1{font-size:40pt;margin:5mm 0 0;line-height:1.2}
+.sealface .stamp{margin:10mm auto 9mm;width:34mm;height:34mm;border:2.2px solid var(--stamp);border-radius:50%%;display:flex;align-items:center;justify-content:center;
+  font:700 17pt "RB Mono",monospace;letter-spacing:.3em;color:var(--stamp);transform:rotate(-8deg);box-shadow:inset 0 0 0 3px var(--kraft),inset 0 0 0 4px var(--stamp)}
+.sealface .how{border-top:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);padding:3.5mm 0;font-size:10pt;line-height:1.75;max-width:100mm}
+.sealface .how b{color:var(--stamp)}
+.sticker{position:absolute;right:-11mm;top:50%%;margin-top:-11mm;width:22mm;height:22mm;border:1.2px dashed var(--dim);border-radius:50%%}
+.sticker span{position:absolute;right:13mm;top:50%%;transform:translateY(-50%%);font:7pt "RB Mono",monospace;color:var(--dim);white-space:nowrap;writing-mode:vertical-rl}
+.sealback{position:relative;height:210mm;width:148mm;background:var(--kraft);display:flex;align-items:flex-end;justify-content:center;padding-bottom:16mm;box-sizing:border-box;overflow:hidden;
+  font:7.5pt "RB Mono",monospace;color:var(--dim);letter-spacing:.12em}
+.sealback .sticker{right:auto;left:-11mm}
+.blank{height:1px}
 """
 
 FOOT = ('<div style="width:100%;margin:0 14mm;font:7pt sans-serif;color:#5d5039;display:flex;justify-content:space-between;'
@@ -109,6 +128,17 @@ def doc(name, inner):
             f'<style>{CSS % {"f": FONTS, "name": name}}</style></head><body>{inner}</body></html>')
 
 
+def sealface(who, label, call):
+    return (f'<section class="sealface"><div class="kicker">쿠키 살인 사건 · {who}</div><h1>{label}</h1>'
+            f'<div class="stamp">봉인</div>'
+            f'<div class="how">티비가 <b>{call}</b>고 할 때만 뜯습니다.<br>뜯은 뒤에도 상대에게 보여 주지 않습니다.</div>'
+            f'<div class="sticker"><span>봉인 스티커</span></div></section>')
+
+
+def sealback(who, label):
+    return f'<section class="sealback">쿠키 살인 사건 · {who} · {label}<div class="sticker"></div></section>'
+
+
 def build():
     md = HO.read_text(encoding="utf-8")
     top = dict(sections(md, 2))
@@ -116,15 +146,16 @@ def build():
     # 범인
     crim = dict(sections(top["범인 HO"], 3))
     mem = [(k, v) for k, v in crim.items() if k.startswith("기억")]
-    inner = cover("쿠키 살인 사건", "범인", "핸드아웃", "혼자 읽습니다",
-                  "지금은 <strong>시작 페이지</strong>만 읽습니다.<br>기억 ①~④는 티비가 "
-                  "“▶ 범인: 기억 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.", face="killer.jpg")
-    inner += part("시작 페이지", "지금 읽습니다", crim["시작 페이지"], open_=True)
+    segs = [("시작", cover("쿠키 살인 사건", "범인", "핸드아웃", "혼자 읽습니다",
+                  "지금은 이 책자의 <strong>시작 페이지</strong>만 읽습니다.<br>기억 ①~④는 따로 봉인되어 있습니다. 티비가 "
+                  "“▶ 범인: 기억 ①을 읽는다”처럼 부를 때 그 봉인만 뜯습니다.<br>상대에게 보여 주지 않습니다.", face="killer.jpg")
+             + part("시작 페이지", "지금 읽습니다", crim["시작 페이지"], open_=True), ("범인", "핸드아웃"))]
     for k, v in mem:
         num = re.search(r"기억 (\S)", k).group(1)
-        inner += stop(f"기억 {num}", "티비가 “▶ 범인: 기억 %s%s 읽는다”고 할 때만 넘깁니다." % (num, EUL[num]))
-        inner += part(k, f"▶ 범인: 기억 {num} — 티비가 부를 때만", v)
-    yield "범인핸드아웃", "범인 핸드아웃", inner
+        call = "“▶ 범인: 기억 %s%s 읽는다”" % (num, EUL[num])
+        segs.append((f"기억 {num}", sealface("범인", f"기억 {num}", call)
+                     + part(k, f"▶ 범인: 기억 {num} — 티비가 부를 때만", v), ("범인", f"기억 {num}")))
+    yield "범인핸드아웃", "범인 핸드아웃", segs
 
     # 형사 — 본문과 비밀 ①~③ 을 가른다
     det = top["형사 HO"]
@@ -140,14 +171,15 @@ def build():
             rest_after += "\n\n" + body[m.start():]
             body = body[:m.start()]
         secrets.append((num, body.strip()))
-    inner = cover("쿠키 살인 사건", "형사", "핸드아웃", "혼자 읽습니다",
-                  "지금은 <strong>본문</strong>만 읽습니다.<br>비밀 ①~③은 티비가 "
-                  "“▶ 형사: 비밀 ①을 읽는다”처럼 부를 때 그 쪽만 펼칩니다.<br>상대에게 보여 주지 않습니다.", face="detective.jpg")
-    inner += part("형사", "지금 읽습니다", main + rest_after, open_=True)
+    segs = [("본문", cover("쿠키 살인 사건", "형사", "핸드아웃", "혼자 읽습니다",
+                  "지금은 이 책자의 <strong>본문</strong>만 읽습니다.<br>비밀 ①~③은 따로 봉인되어 있습니다. 티비가 "
+                  "“▶ 형사: 비밀 ①을 읽는다”처럼 부를 때 그 봉인만 뜯습니다.<br>상대에게 보여 주지 않습니다.", face="detective.jpg")
+             + part("형사", "지금 읽습니다", main + rest_after, open_=True), ("형사", "핸드아웃"))]
     for num, body in secrets:
-        inner += stop(f"비밀 {num}", "티비가 “▶ 형사: 비밀 %s%s 읽는다”고 할 때만 넘깁니다." % (num, EUL[num]))
-        inner += part(f"비밀 {num}", f"▶ 형사: 비밀 {num} — 티비가 부를 때만", body)
-    yield "형사핸드아웃", "형사 핸드아웃", inner
+        call = "“▶ 형사: 비밀 %s%s 읽는다”" % (num, EUL[num])
+        segs.append((f"비밀 {num}", sealface("형사", f"비밀 {num}", call)
+                     + part(f"비밀 {num}", f"▶ 형사: 비밀 {num} — 티비가 부를 때만", body), ("형사", f"비밀 {num}")))
+    yield "형사핸드아웃", "형사 핸드아웃", segs
 
     # 엔딩 책자
     s1 = next(k for k in top if k.startswith("엔딩 S1"))
@@ -160,7 +192,7 @@ def build():
         inner += stop(label, "티비나 엔딩 카드가 가리킬 때만 넘깁니다.")
         art = {"엔딩 S3": "news-prosecutor.jpg", "숨은 이야기": "family-frame.jpg"}.get(label)
         inner += part(k, "가리킬 때만", top[k], art=art)
-    yield "엔딩책자", "엔딩 책자", inner
+    yield "엔딩책자", "엔딩 책자", [("", inner, None)]
 
 
 def main():
@@ -171,19 +203,40 @@ def main():
             b = p.chromium.launch()
         except Exception:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
-        for slug, name, inner in build():
-            tmp = OUT / f".{slug}.html"
+        def render(name, inner, path):
+            tmp = OUT / ".booklet-tmp.html"
             tmp.write_text(doc(name, inner), encoding="utf-8")
             pg = b.new_page()
             pg.goto(tmp.as_uri())
             pg.evaluate("document.fonts.ready")
             pg.wait_for_timeout(300)
-            out = OUT / f"쿠키살인사건_{slug}.pdf"
-            pg.pdf(path=str(out), width="148mm", height="210mm", print_background=True,
-                   prefer_css_page_size=True)
+            pg.pdf(path=str(path), width="148mm", height="210mm", print_background=True, prefer_css_page_size=True)
             pg.close()
             tmp.unlink()
-            made.append(out.name)
+        from pypdf import PdfReader, PdfWriter
+        for slug, name, segs in build():
+            w = PdfWriter()
+            for seg in segs:
+                label, inner, back = seg
+                part_pdf = OUT / ".seg.pdf"
+                render(f"{name} · {label}" if label else name, inner, part_pdf)
+                pages = list(PdfReader(str(part_pdf)).pages)
+                if back:  # 봉인 묶음 — 짝수 쪽, 마지막은 뒤표지
+                    pad = []
+                    if len(pages) % 2 == 0:
+                        render(name, '<div class="blank"></div>', OUT / ".blank.pdf")
+                        pad += list(PdfReader(str(OUT / ".blank.pdf")).pages)
+                    render(name, sealback(*back), OUT / ".back.pdf")
+                    pad += list(PdfReader(str(OUT / ".back.pdf")).pages)
+                    pages += pad
+                for p_ in pages:
+                    w.add_page(p_)
+            out = OUT / f"쿠키살인사건_{slug}.pdf"
+            with open(out, "wb") as f:
+                w.write(f)
+            for t in (".seg.pdf", ".blank.pdf", ".back.pdf"):
+                (OUT / t).unlink(missing_ok=True)
+            made.append(f"{out.name}({len(w.pages)}쪽)")
         b.close()
     print(" · ".join(made))
 
