@@ -103,8 +103,8 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 .logl{display:flex;flex-direction:column;gap:.4cqw;font-size:.9em}
 .logl .e{display:flex;gap:1.2cqw;align-items:baseline}
 .logl .e time{font-family:var(--digit);font-size:1.25em;color:var(--phos-dim);flex:0 0 3.4em;font-variant-numeric:tabular-nums}
-.logl .e.C span::before{content:"\bc94\c778 ";color:#ef8f86}
-.logl .e.D span::before{content:"\d615\c0ac ";color:#dcb47c}
+.logl .e.C span::before{content:"\bc94\c778: ";color:#ef8f86}
+.logl .e.D span::before{content:"\d615\c0ac: ";color:#dcb47c}
 .logl .e.sys{color:var(--amber)}
 .logl .e.bad{color:#ef9a90}.logl .e.good{color:#b8f0b0}.logl .e.q{color:var(--violet)}
 .flash{animation:fl .5s steps(2) 1}
@@ -140,6 +140,13 @@ h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
 .found-line{font-size:.95em;color:#f3ecd8;border-left:2px solid var(--amber);padding-left:8px}
 .memq{font-family:var(--serif);font-size:1.2em;line-height:1.7;color:#f3ecd8}
 .memq.reveal{color:#e9d7f5}
+/* 지난 막의 답 — 3막·판결에서는 접어 둔다(화면이 넘치지 않게). 누르면 펼친다 */
+details.past{flex:0 0 auto}details.past>summary{cursor:pointer;color:var(--phos-dim);font-size:.9em;list-style:none}
+details.past>summary::-webkit-details-marker{display:none}
+details.past>summary::before{content:"\25b8  ";color:var(--amber)}details.past[open]>summary::before{content:"\25be  "}
+details.past[open]{display:flex;flex-direction:column;gap:.8cqw}
+/* 사진 설명이 떠 있으면 알림 줄은 숨긴다 — 같은 말을 하면서 설명을 가렸다. 결과는 스피커 자리 입력창 아래에 남는다 */
+.face:has(.photo .cap) .ticker:not(.bad){display:none}
 .interlog{display:flex;flex-direction:column;gap:6px;font-size:.9em}
 .interlog .q{border-left:2px solid var(--ochre);padding-left:8px}
 .interlog .q.C{border-color:var(--red)}
@@ -341,7 +348,7 @@ textarea.json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
    memory: 막을 넘기는 질문. role·from·to, answers(허용 답), reveal(맞혔을 때 말).
    티비는 사진과 기억만 맡는다 — 취조·카드 교환·턴은 테이블에서. 사진은 제작자 모드에서 올린다. */
 const DEFAULT_DATA = {
-  "version": 67,
+  "version": 68,
   "title": "쿠키 살인 사건",
   "maxAct": 4,
   "cards": {
@@ -1410,6 +1417,7 @@ function renderInner(){
   body.querySelectorAll("[data-vq]").forEach(b=>b.onclick=()=>setVerdict(b.dataset.vq,b.dataset.vv));
   body.querySelectorAll("[data-vqt]").forEach(b=>b.onclick=()=>{ const i=$("vqIn"); verdictText(b.dataset.vqt, i&&i.value); });
   const vin=$("vqIn"); if(vin) vin.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); verdictText(vin.dataset.vk, vin.value); } };
+  const pd=body.querySelector("details.past"); if(pd) pd.ontoggle=()=>{ pastOpen=pd.open; };
   body.querySelectorAll("[data-end3]").forEach(b=>b.onclick=()=>endAct3());
 }
 let keyMode="code";
@@ -1473,10 +1481,12 @@ function renderSpecial(w){
   if(tx.length) s+=`<div class="notes">${tx.map(id=>`<div class="n ${w}"><b>${esc(D.cards[id].title||id)}</b> <span class="pill">${id}</span>${D.cards[id].img?`<div class="photo" style="cursor:default;margin:4px 0"><img src="${esc(D.cards[id].img)}" alt=""></div>`:""}<br>${esc(D.cards[id].text||"")}</div>`).join("")}</div>`;
   return s;
 }
+let pastOpen=false;
 function renderMemory(w){
   const m=memFor(w); const done=(D.memory||[]).filter(x=>x.role===w&&S.memDone[w].includes(x.from));
   let s=`<div class="chname">기억 · ${roleName(w)} ${S.act[w]>=(D.maxAct||4)?"판결":S.act[w]+"막"} · 열린 카드 ${(S.opened[w]||[]).filter(id=>D.cards[id]).length}장</div>`;
-  done.forEach(x=>{ s+=`<div class="memq reveal">「${esc(x.ask)}」<br>${esc(x.reveal)}</div>`; });
+  if(done.length){ const inner=done.map(x=>`<div class="memq reveal">「${esc(x.ask)}」<br>${esc(x.reveal)}</div>`).join("");
+    s+= S.act[w]>=3 ? `<details class="past"${pastOpen?" open":""}><summary>지난 막의 답 ${done.length}개 — 눌러서 펼친다</summary>${inner}</details>` : inner; }
   if(m&&m.asks&&m.asks.length){ const dn=partDone(w,m);
     s+=m.asks.map((q,i)=> dn.includes(i) ? `<div class="memq reveal"><b>${esc(q.who)}의 질문 ✓</b><br>「${esc(q.ask)}」<br>${esc(q.ok||"")}</div>`
       : askOpen(w,q) ? (q.monologue?`<div class="memq"><b>${esc(q.who)}의 질문</b><br>${esc(q.ask)}<br><span style="opacity:.6">답하지 않는다 — 판결로 넘어갈 때 떠오른다.</span></div>`:`<div class="memq"><b>${esc(q.who)}의 질문</b><br>${esc(q.ask)}</div>`)
